@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <style>
+      .title { font: 700 34px Arial, "Noto Sans CJK SC", sans-serif; fill: #17202a; }
+      .section { font: 700 24px Arial, "Noto Sans CJK SC", sans-serif; fill: #263238; }
+      .label { font: 700 19px Arial, "Noto Sans CJK SC", sans-serif; fill: #263238; }
+      .text { font: 17px Arial, "Noto Sans CJK SC", sans-serif; fill: #37474f; }
+      .small { font: 15px Arial, "Noto Sans CJK SC", sans-serif; fill: #455a64; }
+      .formula { font: italic 19px Georgia, "Noto Serif CJK SC", serif; fill: #263238; }
+      .box { stroke: #607d8b; stroke-width: 2; rx: 8; }
+      .arrow { stroke: #546e7a; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #78909c; stroke-width: 2; stroke-dasharray: 7 6; fill: none; }
+      .orangeArrow { stroke: #ef6c00; stroke-width: 3; fill: none; marker-end: url(#orangeArrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#546e7a"/>
+    </marker>
+    <marker id="orangeArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ef6c00"/>
+    </marker>
+    <linearGradient id="rgb" x1="0" x2="1">
+      <stop offset="0" stop-color="#ef5350"/>
+      <stop offset="0.5" stop-color="#66bb6a"/>
+      <stop offset="1" stop-color="#42a5f5"/>
+    </linearGradient>
+    <linearGradient id="tir" x1="0" x2="1">
+      <stop offset="0" stop-color="#4527a0"/>
+      <stop offset="0.5" stop-color="#ef6c00"/>
+      <stop offset="1" stop-color="#ffee58"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="1100" fill="#ffffff"/>
+  <rect x="35" y="30" width="1530" height="1035" fill="none" stroke="#263238" stroke-width="2"/>
+
+  <text x="800" y="78" text-anchor="middle" class="title">IDEA01：基于多尺度滑动窗口与动态专家融合的视觉特征增强方法</text>
+
+  <!-- Overall pipeline -->
+  <rect x="65" y="105" width="1470" height="315" rx="10" fill="#fbfdff" stroke="#90a4ae" stroke-width="2"/>
+  <text x="90" y="140" class="section">整体框架</text>
+
+  <!-- Inputs -->
+  <g>
+    <rect x="90" y="175" width="112" height="58" rx="5" fill="url(#rgb)" stroke="#455a64" stroke-width="2"/>
+    <text x="146" y="210" text-anchor="middle" class="label" fill="#fff">RGB</text>
+    <rect x="90" y="250" width="112" height="58" rx="5" fill="#b0bec5" stroke="#455a64" stroke-width="2"/>
+    <text x="146" y="285" text-anchor="middle" class="label">NIR</text>
+    <rect x="90" y="325" width="112" height="58" rx="5" fill="url(#tir)" stroke="#455a64" stroke-width="2"/>
+    <text x="146" y="360" text-anchor="middle" class="label" fill="#fff">TIR</text>
+  </g>
+
+  <path d="M202 204 H250 M202 279 H250 M202 354 H250" class="arrow"/>
+
+  <rect x="255" y="190" width="210" height="175" class="box" fill="#d9ecfb"/>
+  <text x="360" y="235" text-anchor="middle" class="label">共享视觉编码器</text>
+  <text x="360" y="270" text-anchor="middle" class="text">CLIP ViT-B/16</text>
+  <text x="360" y="305" text-anchor="middle" class="small">CLS Token</text>
+  <text x="360" y="330" text-anchor="middle" class="small">Patch Tokens</text>
+
+  <path d="M465 278 H520" class="arrow"/>
+
+  <rect x="525" y="165" width="405" height="225" rx="10" fill="#fff3e0" stroke="#ef6c00" stroke-width="3"/>
+  <text x="728" y="205" text-anchor="middle" class="label">IDEA01：多尺度动态增强</text>
+  <rect x="555" y="230" width="100" height="88" rx="6" fill="#ffccbc" stroke="#e64a19" stroke-width="2"/>
+  <rect x="678" y="230" width="100" height="88" rx="6" fill="#ffe0b2" stroke="#f57c00" stroke-width="2"/>
+  <rect x="801" y="230" width="100" height="88" rx="6" fill="#fff9c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="605" y="262" text-anchor="middle" class="label">4×4</text>
+  <text x="605" y="291" text-anchor="middle" class="small">局部细节</text>
+  <text x="728" y="262" text-anchor="middle" class="label">8×8</text>
+  <text x="728" y="291" text-anchor="middle" class="small">区域结构</text>
+  <text x="851" y="262" text-anchor="middle" class="label">16×16</text>
+  <text x="851" y="291" text-anchor="middle" class="small">全局语义</text>
+  <path d="M605 318 V345 H690" class="orangeArrow"/>
+  <path d="M728 318 V345" class="orangeArrow"/>
+  <path d="M851 318 V345 H765" class="orangeArrow"/>
+  <rect x="665" y="335" width="125" height="42" rx="6" fill="#ffb74d" stroke="#e65100" stroke-width="2"/>
+  <text x="728" y="362" text-anchor="middle" class="label">Dynamic MoE</text>
+
+  <path d="M930 278 H985" class="arrow"/>
+
+  <rect x="990" y="190" width="205" height="175" class="box" fill="#e8f5e9"/>
+  <text x="1093" y="235" text-anchor="middle" class="label">残差增强</text>
+  <text x="1093" y="275" text-anchor="middle" class="formula">Fenh = Fcls + Fms</text>
+  <text x="1093" y="315" text-anchor="middle" class="small">保留预训练知识</text>
+  <text x="1093" y="340" text-anchor="middle" class="small">注入多尺度信息</text>
+
+  <path d="M1195 278 H1245" class="arrow"/>
+
+  <rect x="1250" y="175" width="240" height="205" class="box" fill="#e0f2f1"/>
+  <text x="1370" y="220" text-anchor="middle" class="label">Mamba Aggregation</text>
+  <text x="1370" y="255" text-anchor="middle" class="small">三模态交互与融合</text>
+  <path d="M1300 285 H1440" class="dash"/>
+  <text x="1370" y="320" text-anchor="middle" class="label">BNNeck + ReID Head</text>
+  <text x="1370" y="352" text-anchor="middle" class="small">ID Loss + Triplet Loss</text>
+
+  <!-- Explanatory cards -->
+  <rect x="75" y="445" width="445" height="130" rx="9" fill="#e3f2fd" stroke="#64b5f6" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="298" y="480" text-anchor="middle" class="label">视觉特征提取</text>
+  <text x="298" y="515" text-anchor="middle" class="text">共享 CLIP 主干分别编码三种模态</text>
+  <text x="298" y="545" text-anchor="middle" class="small">获得全局 CLS 表征与局部 Patch Token</text>
+
+  <rect x="578" y="445" width="445" height="130" rx="9" fill="#fff3e0" stroke="#ff9800" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="800" y="480" text-anchor="middle" class="label">核心创新模块</text>
+  <text x="800" y="515" text-anchor="middle" class="text">多尺度窗口建模 + 样本自适应路由</text>
+  <text x="800" y="545" text-anchor="middle" class="small">避免固定尺度难以适配复杂行人外观的问题</text>
+
+  <rect x="1080" y="445" width="445" height="130" rx="9" fill="#e8f5e9" stroke="#66bb6a" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="1303" y="480" text-anchor="middle" class="label">三模态融合与识别</text>
+  <text x="1303" y="515" text-anchor="middle" class="text">增强特征进入原 MambaPro 融合模块</text>
+  <text x="1303" y="545" text-anchor="middle" class="small">输出身份判别特征并完成跨模态检索</text>
+
+  <!-- Enlarged core module -->
+  <rect x="70" y="605" width="1460" height="330" rx="12" fill="#fde7ea" stroke="#d95b70" stroke-width="2"/>
+  <text x="800" y="642" text-anchor="middle" class="section">Multi-Scale Sliding Window + Dynamic Mixture-of-Experts</text>
+
+  <rect x="105" y="690" width="155" height="90" rx="7" fill="#ffffff" stroke="#607d8b" stroke-width="2"/>
+  <text x="183" y="725" text-anchor="middle" class="label">Patch Tokens</text>
+  <text x="183" y="756" text-anchor="middle" class="small">B × N × 512</text>
+
+  <path d="M260 735 H315" class="arrow"/>
+
+  <g>
+    <rect x="320" y="665" width="175" height="65" rx="7" fill="#ffccbc" stroke="#e64a19" stroke-width="2"/>
+    <rect x="320" y="738" width="175" height="65" rx="7" fill="#ffe0b2" stroke="#f57c00" stroke-width="2"/>
+    <rect x="320" y="811" width="175" height="65" rx="7" fill="#fff9c4" stroke="#f9a825" stroke-width="2"/>
+    <text x="408" y="692" text-anchor="middle" class="label">Conv1D Window 4</text>
+    <text x="408" y="716" text-anchor="middle" class="small">细粒度纹理特征</text>
+    <text x="408" y="765" text-anchor="middle" class="label">Conv1D Window 8</text>
+    <text x="408" y="789" text-anchor="middle" class="small">中尺度结构特征</text>
+    <text x="408" y="838" text-anchor="middle" class="label">Conv1D Window 16</text>
+    <text x="408" y="862" text-anchor="middle" class="small">全局上下文特征</text>
+  </g>
+
+  <path d="M495 697 H555" class="arrow"/>
+  <path d="M495 770 H555" class="arrow"/>
+  <path d="M495 843 H555" class="arrow"/>
+
+  <g>
+    <rect x="560" y="665" width="165" height="65" rx="7" fill="#f8bbd0" stroke="#c2185b" stroke-width="2"/>
+    <rect x="560" y="738" width="165" height="65" rx="7" fill="#f8bbd0" stroke="#c2185b" stroke-width="2"/>
+    <rect x="560" y="811" width="165" height="65" rx="7" fill="#f8bbd0" stroke="#c2185b" stroke-width="2"/>
+    <text x="643" y="703" text-anchor="middle" class="label">Expert E1</text>
+    <text x="643" y="776" text-anchor="middle" class="label">Expert E2</text>
+    <text x="643" y="849" text-anchor="middle" class="label">Expert E3</text>
+  </g>
+
+  <path d="M725 697 H800 M725 770 H800 M725 843 H800" class="arrow"/>
+
+  <rect x="805" y="690" width="205" height="160" rx="9" fill="#e1bee7" stroke="#7b1fa2" stroke-width="2"/>
+  <text x="908" y="725" text-anchor="middle" class="label">Gating Network</text>
+  <text x="908" y="758" text-anchor="middle" class="small">Concat(F4, F8, F16)</text>
+  <text x="908" y="787" text-anchor="middle" class="small">MLP + Temperature</text>
+  <text x="908" y="816" text-anchor="middle" class="small">Softmax → w1, w2, w3</text>
+
+  <path d="M1010 770 H1080" class="orangeArrow"/>
+
+  <rect x="1085" y="690" width="205" height="160" rx="9" fill="#ffecb3" stroke="#f9a825" stroke-width="2"/>
+  <text x="1188" y="730" text-anchor="middle" class="label">Weighted Fusion</text>
+  <text x="1188" y="775" text-anchor="middle" class="formula">Fms = Σ wi Ei(Fi)</text>
+  <text x="1188" y="815" text-anchor="middle" class="small">内容自适应尺度选择</text>
+
+  <path d="M1290 770 H1355" class="arrow"/>
+
+  <rect x="1360" y="690" width="135" height="160" rx="9" fill="#c8e6c9" stroke="#388e3c" stroke-width="2"/>
+  <text x="1428" y="730" text-anchor="middle" class="label">Enhanced</text>
+  <text x="1428" y="760" text-anchor="middle" class="label">Feature</text>
+  <text x="1428" y="805" text-anchor="middle" class="small">Residual</text>
+  <text x="1428" y="830" text-anchor="middle" class="small">Connection</text>
+
+  <!-- Bottom explanation -->
+  <rect x="70" y="960" width="1460" height="80" rx="8" fill="#f1f8e9" stroke="#9ccc65" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="95" y="992" class="label">方法说明：</text>
+  <text x="205" y="992" class="text">针对单一尺度难以同时描述局部纹理、区域结构与整体轮廓的问题，</text>
+  <text x="205" y="1022" class="text">本方法在 CLIP Patch Token 上构建多尺度窗口，并利用动态 MoE 按样本分配尺度权重，在保留原始 CLS 表征的基础上提升跨模态 ReID 判别能力。</text>
+</svg>

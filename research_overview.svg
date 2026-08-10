@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720">
+  <defs>
+    <style>
+      .title{font:700 34px Arial,"Noto Sans CJK SC",sans-serif;fill:#17202a}
+      .h{font:700 23px Arial,"Noto Sans CJK SC",sans-serif;fill:#263238}
+      .t{font:18px Arial,"Noto Sans CJK SC",sans-serif;fill:#37474f}
+      .s{font:16px Arial,"Noto Sans CJK SC",sans-serif;fill:#455a64}
+      .arrow{stroke:#546e7a;stroke-width:3;fill:none;marker-end:url(#a)}
+    </style>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#546e7a"/>
+    </marker>
+  </defs>
+  <rect width="1500" height="720" fill="#fff"/>
+  <rect x="25" y="25" width="1450" height="670" rx="12" fill="#fbfdff" stroke="#546e7a" stroke-width="2"/>
+  <text x="750" y="75" text-anchor="middle" class="title">课题总体研究路线</text>
+
+  <rect x="65" y="130" width="250" height="185" rx="12" fill="#e3f2fd" stroke="#42a5f5" stroke-width="3"/>
+  <text x="190" y="175" text-anchor="middle" class="h">研究任务</text>
+  <text x="190" y="215" text-anchor="middle" class="t">RGB / NIR / TIR</text>
+  <text x="190" y="250" text-anchor="middle" class="t">三模态行人重识别</text>
+  <text x="190" y="285" text-anchor="middle" class="s">复杂光照与跨模态检索</text>
+
+  <path d="M315 222 H380" class="arrow"/>
+
+  <rect x="385" y="115" width="285" height="215" rx="12" fill="#eceff1" stroke="#78909c" stroke-width="3"/>
+  <text x="527" y="160" text-anchor="middle" class="h">Baseline：MambaPro</text>
+  <text x="527" y="202" text-anchor="middle" class="t">CLIP ViT-B/16</text>
+  <text x="527" y="238" text-anchor="middle" class="t">Prompt / Adapter</text>
+  <text x="527" y="274" text-anchor="middle" class="t">Mamba Aggregation</text>
+  <text x="527" y="305" text-anchor="middle" class="s">建立三模态视觉融合基线</text>
+
+  <path d="M670 222 H735" class="arrow"/>
+
+  <rect x="740" y="105" width="315" height="235" rx="12" fill="#fff3e0" stroke="#ef6c00" stroke-width="4"/>
+  <text x="897" y="150" text-anchor="middle" class="h">IDEA01：视觉表征增强</text>
+  <text x="897" y="195" text-anchor="middle" class="t">多尺度滑动窗口</text>
+  <text x="897" y="232" text-anchor="middle" class="t">动态混合专家网络</text>
+  <text x="897" y="269" text-anchor="middle" class="t">残差特征增强</text>
+  <text x="897" y="310" text-anchor="middle" class="s">局部—区域—全局多粒度建模</text>
+
+  <path d="M1055 222 H1120" class="arrow"/>
+
+  <rect x="1125" y="105" width="315" height="235" rx="12" fill="#f3e5f5" stroke="#8e24aa" stroke-width="4"/>
+  <text x="1282" y="150" text-anchor="middle" class="h">IDEA02：语义对齐增强</text>
+  <text x="1282" y="195" text-anchor="middle" class="t">模态感知文本预处理</text>
+  <text x="1282" y="232" text-anchor="middle" class="t">训练阶段文本融合</text>
+  <text x="1282" y="269" text-anchor="middle" class="t">推理阶段模态内引导</text>
+  <text x="1282" y="310" text-anchor="middle" class="s">文本先验辅助跨模态语义一致性</text>
+
+  <rect x="105" y="405" width="1290" height="205" rx="12" fill="#e8f5e9" stroke="#43a047" stroke-width="3"/>
+  <text x="750" y="450" text-anchor="middle" class="h">实验验证与成果输出</text>
+  <rect x="145" y="485" width="250" height="75" rx="8" fill="#fff" stroke="#66bb6a" stroke-width="2"/>
+  <rect x="465" y="485" width="250" height="75" rx="8" fill="#fff" stroke="#66bb6a" stroke-width="2"/>
+  <rect x="785" y="485" width="250" height="75" rx="8" fill="#fff" stroke="#66bb6a" stroke-width="2"/>
+  <rect x="1105" y="485" width="250" height="75" rx="8" fill="#fff" stroke="#66bb6a" stroke-width="2"/>
+  <text x="270" y="517" text-anchor="middle" class="t">定量评价</text>
+  <text x="270" y="545" text-anchor="middle" class="s">mAP / Rank-k</text>
+  <text x="590" y="517" text-anchor="middle" class="t">消融实验</text>
+  <text x="590" y="545" text-anchor="middle" class="s">尺度与模块贡献</text>
+  <text x="910" y="517" text-anchor="middle" class="t">可视化分析</text>
+  <text x="910" y="545" text-anchor="middle" class="s">t-SNE / CAM / Top-K</text>
+  <text x="1230" y="517" text-anchor="middle" class="t">论文与系统</text>
+  <text x="1230" y="545" text-anchor="middle" class="s">论文撰写与原型展示</text>
+
+  <path d="M897 340 V405" class="arrow"/>
+  <path d="M1282 340 V385 H750 V405" class="arrow"/>
+</svg>
