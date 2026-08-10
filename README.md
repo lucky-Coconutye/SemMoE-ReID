@@ -115,12 +115,6 @@ The expert-routing analysis shows that the fine-grained expert may dominate in l
 
 t-SNE visualization suggests that the model can form compact identity clusters, while a few identities may still split into multiple sub-clusters due to modality or pose variation.
 
-### Cross-modal Attention Response
-
-![EigenCAM](remote_visuals/eigencam_000299.png)
-
-EigenCAM visualizations show that RGB, NIR, and TIR focus on different but complementary body regions.
-
 ### Retrieval Examples
 
 ![Top-10 Retrieval](remote_visuals/rank_top10_comparison.png)
@@ -143,7 +137,6 @@ The retrieval examples show successful cross-modal matching cases as well as har
 ├── remote_visuals/
 │   ├── RGBNT201_79.4mAP_MoE.png
 │   ├── tsne_multiview.png
-│   ├── eigencam_000299.png
 │   └── rank_top10_comparison.png
 └── 中期考核_MambaPro三模态行人重识别_完成版.docx
 ```
