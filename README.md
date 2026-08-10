@@ -31,6 +31,20 @@ MambaPro introduces:
 
 SemMoE-ReID extends the MambaPro pipeline rather than replacing it. The baseline visual backbone and aggregation logic are preserved, while two new research ideas are added around feature granularity and semantic alignment.
 
+## Original MambaPro Baseline
+
+![MambaPro Overall Framework](https://raw.githubusercontent.com/924973292/MambaPro/master/results/Overall.png)
+
+MambaPro is a CLIP-based multi-modal object ReID framework designed for RGB/NIR/TIR retrieval scenarios. It combines CLIP's pre-trained visual representation with multi-modal prompt learning and Mamba-based aggregation, providing the baseline architecture for this project.
+
+MambaPro advances multi-modal ReID through three core modules:
+
+1. **PFA**: Parallel Feed-Forward Adapter, which transfers CLIP's pre-trained knowledge to multi-modal ReID while preserving the original transformer information flow.
+2. **SRP**: Synergistic Residual Prompt, which integrates modality-specific prompts and residual prompt refinements for joint learning across RGB, NIR, and TIR modalities.
+3. **MA**: Mamba Aggregation, which models intra-modal and inter-modal feature interactions with linear complexity, making it suitable for long token sequences.
+
+The original MambaPro framework validates its effectiveness on RGBNT201, RGBNT100, and MSVR310. In SemMoE-ReID, this baseline is retained as the core feature-extraction and aggregation pipeline, while the additional modules focus on multi-scale token enhancement and VLM-driven semantic alignment.
+
 ## Main Contributions
 
 ### 1. Multi-scale Sliding-window MoE Fusion
