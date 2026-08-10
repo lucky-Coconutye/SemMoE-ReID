@@ -2,11 +2,11 @@
 
 Semantic-guided Multi-scale Mixture-of-Experts for Tri-modal Person Re-Identification.
 
-SemMoE-ReID is a research-oriented extension of **MambaPro** for RGB/NIR/TIR tri-modal person re-identification. It keeps MambaPro as the baseline feature-extraction and aggregation framework, and further introduces semantic guidance and multi-scale expert fusion to improve fine-grained visual representation and cross-modal alignment.
+SemMoE-ReID is a research-oriented extension of **MambaPro** for RGB/NIR/TIR tri-modal person re-identification. It keeps MambaPro as the CLIP-Mamba feature-extraction and aggregation foundation, and further introduces semantic guidance and multi-scale expert fusion to improve fine-grained visual representation and cross-modal alignment.
 
 ## Highlights
 
-- Built on a strong CLIP-Mamba multi-modal ReID baseline.
+- Built on a strong CLIP-Mamba multi-modal ReID foundation.
 - Introduces multi-scale sliding-window experts over CLIP patch tokens.
 - Uses dynamic MoE routing to adaptively combine fine, regional, and global identity cues.
 - Explores VLM/CLIP text features as semantic anchors for RGB/NIR/TIR alignment.
@@ -37,13 +37,13 @@ MambaPro introduces:
 - **SRP**: Synergistic Residual Prompt for joint multi-modal feature learning.
 - **MA**: Mamba Aggregation for efficient long-sequence multi-modal interaction.
 
-SemMoE-ReID extends the MambaPro pipeline rather than replacing it. The baseline visual backbone and aggregation logic are preserved, while two new research ideas are added around feature granularity and semantic alignment.
+SemMoE-ReID extends the MambaPro pipeline rather than replacing it. The CLIP visual backbone and Mamba aggregation logic are preserved, while two new research ideas are added around feature granularity and semantic alignment.
 
-## Original MambaPro Baseline
+## MambaPro Model Architecture
 
 ![MambaPro Overall Framework](https://raw.githubusercontent.com/924973292/MambaPro/master/results/Overall.png)
 
-MambaPro is a CLIP-based multi-modal object ReID framework designed for RGB/NIR/TIR retrieval scenarios. It combines CLIP's pre-trained visual representation with multi-modal prompt learning and Mamba-based aggregation, providing the baseline architecture for SemMoE-ReID.
+MambaPro is a CLIP-based multi-modal object ReID framework designed for RGB/NIR/TIR retrieval scenarios. It combines CLIP's pre-trained visual representation with multi-modal prompt learning and Mamba-based aggregation, forming the backbone architecture used by SemMoE-ReID.
 
 MambaPro advances multi-modal ReID through three core modules:
 
@@ -51,7 +51,7 @@ MambaPro advances multi-modal ReID through three core modules:
 2. **SRP**: Synergistic Residual Prompt, which integrates modality-specific prompts and residual prompt refinements for joint learning across RGB, NIR, and TIR modalities.
 3. **MA**: Mamba Aggregation, which models intra-modal and inter-modal feature interactions with linear complexity, making it suitable for long token sequences.
 
-The original MambaPro framework validates its effectiveness on RGBNT201, RGBNT100, and MSVR310. In SemMoE-ReID, this baseline is retained as the core feature-extraction and aggregation pipeline, while the additional modules focus on multi-scale token enhancement and VLM-driven semantic alignment.
+MambaPro validates its effectiveness on RGBNT201, RGBNT100, and MSVR310. In SemMoE-ReID, this architecture serves as the core feature-extraction and aggregation pipeline, while the additional modules focus on multi-scale token enhancement and VLM-driven semantic alignment.
 
 ## Contributions
 
@@ -105,13 +105,13 @@ The current experiments are mainly conducted on tri-modal ReID benchmarks includ
 
 | Method / Setting | mAP | Rank-1 | Note |
 | --- | ---: | ---: | --- |
-| MambaPro baseline records | 73.3%-76.6% | - | Different training configurations |
+| MambaPro reference records | 73.3%-76.6% | - | Different training configurations |
 | 8 + 16 scale MoE | 73.6% | - | Limited scale complementarity |
 | 4 + 8 scale MoE | 76.8% | - | Local and regional fusion |
 | 4 + 16 scale MoE | 77.8% | - | Local and global fusion |
 | 4 + 8 + 16 scale MoE | **80.5%** | **84.6%** | Current best visual result |
 
-The current best IDEA01 model improves the recorded baseline mAP by about 7.2 percentage points under the available experimental records. Further work is still needed to unify random seeds, training schedules, and evaluation protocols for a fully fair comparison.
+The current best IDEA01 model improves the recorded MambaPro mAP by about 7.2 percentage points under the available experimental records. Further work is still needed to unify random seeds, training schedules, and evaluation protocols for a fully fair comparison.
 
 ### VLM Guidance Stage Results
 
@@ -163,9 +163,9 @@ The retrieval examples show successful cross-modal matching cases as well as har
 
 ## Repository Status
 
-- Completed literature review and baseline understanding of MambaPro.
+- Completed literature review and architectural analysis of MambaPro.
 - Completed tri-modal dataset organization and evaluation-protocol study.
-- Reproduced and analyzed MambaPro baseline records.
+- Reproduced and analyzed MambaPro reference records.
 - Implemented multi-scale sliding-window MoE fusion.
 - Completed stage experiments and visualizations for IDEA01.
 - Implemented the VLM semantic-guidance pipeline.
@@ -174,7 +174,7 @@ The retrieval examples show successful cross-modal matching cases as well as har
 
 ## Roadmap
 
-- Unify baseline, IDEA01, and IDEA02 training protocols.
+- Unify MambaPro, IDEA01, and IDEA02 training protocols.
 - Re-run controlled experiments with fixed seeds and consistent schedules.
 - Complete ablation studies for single-scale, dual-scale, tri-scale, fixed fusion, and MoE fusion.
 - Add load-balancing, temperature control, or Top-K routing to reduce expert collapse.
