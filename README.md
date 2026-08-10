@@ -1,0 +1,181 @@
+# SemMoE-ReID
+
+Semantic-guided Multi-scale Mixture-of-Experts for Tri-modal Person Re-Identification.
+
+This repository contains the graduation-design project built on top of **MambaPro**. The original MambaPro framework is used as the baseline for RGB/NIR/TIR multi-modal object re-identification, while this project extends it with semantic guidance and multi-scale expert fusion for tri-modal person ReID.
+
+## Project Motivation
+
+Person re-identification aims to retrieve the same identity across different cameras and scenes. In low-light, night-time, infrared, and thermal scenarios, single RGB images are often not robust enough. RGB, near-infrared (NIR), and thermal infrared (TIR) images provide complementary cues:
+
+- RGB preserves color and texture appearance.
+- NIR provides more stable structure under weak illumination.
+- TIR captures heat-distribution and body-contour information.
+
+MambaPro provides a strong foundation for this task by adapting CLIP to multi-modal ReID and using Mamba Aggregation to model long-range intra-modal and inter-modal interactions. SemMoE-ReID keeps this foundation and focuses on two additional issues:
+
+- The original visual tokens are not fully exploited at different spatial granularities.
+- Cross-modal semantic gaps still exist among RGB, NIR, and TIR features.
+
+## Relationship to MambaPro
+
+This project is based on MambaPro:
+
+> MambaPro: Multi-Modal Object Re-Identification with Mamba Aggregation and Synergistic Prompt, AAAI 2025.
+
+MambaPro introduces:
+
+- **PFA**: Parallel Feed-Forward Adapter for adapting CLIP to multi-modal ReID.
+- **SRP**: Synergistic Residual Prompt for joint multi-modal feature learning.
+- **MA**: Mamba Aggregation for efficient long-sequence multi-modal interaction.
+
+SemMoE-ReID extends the MambaPro pipeline rather than replacing it. The baseline visual backbone and aggregation logic are preserved, while two new research ideas are added around feature granularity and semantic alignment.
+
+## Main Contributions
+
+### 1. Multi-scale Sliding-window MoE Fusion
+
+The first improvement introduces a multi-scale Mixture-of-Experts module over CLIP patch tokens.
+
+The module builds sliding-window token representations at three scales:
+
+- **4-token window**: fine-grained local texture and small identity cues.
+- **8-token window**: middle-level body-part and regional structure.
+- **16-token window**: larger context and global body contour.
+
+Each scale is assigned to an expert branch. A gating network predicts dynamic expert weights for each sample, and the fused representation is injected back into the CLS token through a residual connection. The enhanced tri-modal features are then fed into the original MambaPro aggregation module.
+
+### 2. VLM Semantic Guidance
+
+The second improvement introduces semantic guidance from vision-language models.
+
+The pipeline generates or organizes text descriptions for RGB, NIR, and TIR samples, then encodes them with a CLIP text encoder. The resulting semantic features are used as high-level anchors for cross-modal feature alignment.
+
+The current design contains two stages:
+
+- **CMTF**: Cross-Modal Text Fusion during training.
+- **IMSG**: Intra-Modal Semantic Guidance during inference.
+
+This part is designed to reduce the semantic gap among RGB, NIR, and TIR modalities, especially under low-light, modality-degraded, or appearance-ambiguous conditions.
+
+## Method Overview
+
+![Research Overview](research_overview.png)
+
+The overall project follows a two-idea structure:
+
+1. **SemMoE visual enhancement**: use multi-scale expert fusion to improve patch-token representation.
+2. **VLM semantic guidance**: use text features as auxiliary semantic priors for tri-modal alignment.
+
+### IDEA01: Multi-scale MoE
+
+![IDEA01 Architecture](idea01_architecture.png)
+
+### IDEA02: VLM Semantic Guidance
+
+![IDEA02 Architecture](idea02_architecture.png)
+
+## Experimental Progress
+
+The current experiments are mainly conducted on tri-modal ReID benchmarks including RGBNT201, RGBNT100, and MSVR310.
+
+### RGBNT201 Stage Results
+
+| Method / Setting | mAP | Rank-1 | Note |
+| --- | ---: | ---: | --- |
+| MambaPro baseline records | 73.3%-76.6% | - | Different training configurations |
+| 8 + 16 scale MoE | 73.6% | - | Limited scale complementarity |
+| 4 + 8 scale MoE | 76.8% | - | Local and regional fusion |
+| 4 + 16 scale MoE | 77.8% | - | Local and global fusion |
+| 4 + 8 + 16 scale MoE | **80.5%** | **84.6%** | Current best visual result |
+
+The current best IDEA01 model improves the recorded baseline mAP by about 7.2 percentage points under the available experimental records. Further work is still needed to unify random seeds, training schedules, and evaluation protocols for a fully fair comparison.
+
+### VLM Guidance Stage Results
+
+| Experiment | mAP | Rank-1 | Note |
+| --- | ---: | ---: | --- |
+| 5-epoch quick validation | 66.8% | 71.8% | Verifies the full text-feature pipeline |
+| 60-epoch stage run | 75.5% | 78.2% | Best recorded before epoch 48 |
+| IDEA01 best visual model | **80.5%** | **84.6%** | Current strongest model |
+
+The VLM-guided branch has completed end-to-end implementation and preliminary validation, but it has not yet surpassed the best visual-only SemMoE result. The next optimization focus is text quality, fusion position, residual strength, and training protocol consistency.
+
+## Visualization
+
+### Training Dynamics and Expert Routing
+
+![MoE Training Dynamics](remote_visuals/RGBNT201_79.4mAP_MoE.png)
+
+The expert-routing analysis shows that the fine-grained expert may dominate in later training stages. This indicates the importance of local texture cues, but also reveals a possible expert-imbalance issue.
+
+### Feature Distribution
+
+![t-SNE Multi-view](remote_visuals/tsne_multiview.png)
+
+t-SNE visualization suggests that the model can form compact identity clusters, while a few identities may still split into multiple sub-clusters due to modality or pose variation.
+
+### Cross-modal Attention Response
+
+![EigenCAM](remote_visuals/eigencam_000299.png)
+
+EigenCAM visualizations show that RGB, NIR, and TIR focus on different but complementary body regions.
+
+### Retrieval Examples
+
+![Top-10 Retrieval](remote_visuals/rank_top10_comparison.png)
+
+The retrieval examples show successful cross-modal matching cases as well as hard negative samples with similar clothing, contour, or background appearance.
+
+## Repository Structure
+
+```text
+.
+├── README.md
+├── build_midterm_report.py
+├── research_overview.png
+├── idea01_architecture.png
+├── idea02_architecture.png
+├── method_framework_detailed.png
+├── scripts/
+│   ├── build_method_framework_svg.py
+│   └── generate_aboutreid_rank_visuals.py
+├── remote_visuals/
+│   ├── RGBNT201_79.4mAP_MoE.png
+│   ├── tsne_multiview.png
+│   ├── eigencam_000299.png
+│   └── rank_top10_comparison.png
+└── 中期考核_MambaPro三模态行人重识别_完成版.docx
+```
+
+## Current Status
+
+- Completed literature review and baseline understanding of MambaPro.
+- Completed tri-modal dataset organization and evaluation-protocol study.
+- Reproduced and analyzed MambaPro baseline records.
+- Implemented multi-scale sliding-window MoE fusion.
+- Completed stage experiments and visualizations for IDEA01.
+- Implemented the VLM semantic-guidance pipeline.
+- Completed preliminary validation for IDEA02.
+- Prepared mid-term report materials and visualization assets.
+
+## Roadmap
+
+- Unify baseline, IDEA01, and IDEA02 training protocols.
+- Re-run controlled experiments with fixed seeds and consistent schedules.
+- Complete ablation studies for single-scale, dual-scale, tri-scale, fixed fusion, and MoE fusion.
+- Add load-balancing, temperature control, or Top-K routing to reduce expert collapse.
+- Improve text generation/filtering quality for VLM semantic guidance.
+- Add dedicated visualizations comparing visual-only and VLM-guided models.
+- Complete experiments on RGBNT100 and MSVR310.
+- Organize final tables, figures, and thesis writing.
+
+## References
+
+- [MambaPro: Multi-Modal Object Re-identification with Mamba Aggregation and Synergistic Prompt](https://ojs.aaai.org/index.php/AAAI/article/view/32879), AAAI 2025.
+- [Original MambaPro Code](https://github.com/924973292/MambaPro).
+- [Previous project fork: Crdothebest/yzy-mambapro](https://github.com/Crdothebest/yzy-mambapro).
+
+## Acknowledgement
+
+This project is developed for graduation-design research and is built upon the MambaPro framework. The main additional work in this repository focuses on SemMoE-ReID: semantic-guided multi-scale expert fusion for tri-modal person re-identification.
