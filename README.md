@@ -1,8 +1,15 @@
 # SemMoE-ReID
 
-Semantic-guided Multi-scale Mixture-of-Experts for Tri-modal Person Re-Identification.
+> **Semantic-guided Multi-scale Mixture-of-Experts for Tri-modal Person Re-Identification**: a research framework that extends MambaPro with 4/8/16-token expert routing and CLIP-text semantic anchors to strengthen fine-grained representation and cross-modal alignment across RGB, NIR, and TIR imagery.
 
-SemMoE-ReID is a research-oriented extension of **MambaPro** for RGB/NIR/TIR tri-modal person re-identification. It keeps MambaPro as the CLIP-Mamba feature-extraction and aggregation foundation, and further introduces semantic guidance and multi-scale expert fusion to improve fine-grained visual representation and cross-modal alignment.
+[![Task](https://img.shields.io/badge/Task-Tri--modal_ReID-2563EB)](#abstract)
+[![Modalities](https://img.shields.io/badge/Modalities-RGB_%C2%B7_NIR_%C2%B7_TIR-7C3AED)](#abstract)
+[![Backbone](https://img.shields.io/badge/Backbone-CLIP_ViT--B%2F16-0F766E)](#mambapro-model-architecture)
+[![Aggregation](https://img.shields.io/badge/Aggregation-Mamba-059669)](#relationship-to-mambapro)
+[![Method](https://img.shields.io/badge/Method-Multi--scale_MoE-EA580C)](#1-multi-scale-sliding-window-moe-fusion)
+[![Guidance](https://img.shields.io/badge/Guidance-VLM_%2F_CLIP_Text-DB2777)](#2-vlm-semantic-guidance)
+
+`RGB / NIR / TIR` → `CLIP Patch Tokens` → `Multi-scale MoE` → `Mamba Aggregation` → `Semantic Guidance` → `Cross-modal Retrieval`
 
 ## Highlights
 
