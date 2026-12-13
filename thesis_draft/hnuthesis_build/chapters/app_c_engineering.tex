@@ -1,0 +1,59 @@
+%!TEX encoding = UTF-8 Unicode
+% 附录 C：检索可视化系统异常容错实证与备选原型接口摘要
+
+\chapter{检索可视化系统异常容错实证与备选原型接口摘要}\label{app:c}
+
+本附录补充呈现第 5 章 5.4.2 节验收用例 EV4 的缺件 404 容错回退整页实测截图（图 C-1），并汇总代码库中另存但未接入默认启动链路的 FastAPI 备选原型接口（\texttt{backend/main.py}）结构化响应样例，确保正文第 5 章全部工程引用闭合可核查。
+
+\section{Top-10 缺件 404 回退空白占位界面实证}\label{sec:app-c-1}
+
+在主验证快照 Top-10 目录实存 0 个 PNG 的条件下，于无头 Microsoft Edge 158（视口 $1680\times 1024$，禁缓存）中将代表身份 \texttt{000258} 的检索档位切换至 \texttt{Rank-10} 后，后端 \texttt{simple\_server.py} 规范返回 HTTP \texttt{404 Not Found} 及 \texttt{application/json} 错误体；浏览器跨源图像加载触发 \texttt{ERR\_BLOCKED\_BY\_ORB} 并由 Ant Design \texttt{<Image>} 的内联 \texttt{fallback} 渲染空白占位图，且顶部档位下拉框与模型角色按钮保持完整响应（图 C-1）。随后将档位切回 \texttt{Rank-1} 即无刷新恢复正常复合 PNG 显示。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/appC_1_rank10_missing.png}
+\caption{检索可视化系统身份 \texttt{000258} 切换 Top-10 缺件 404 回退空白占位界面截图}
+\label{fig:C-1}
+\hnuFigNote{EV4 异常容错与无刷新恢复闭环直接视觉证据（无头 Edge 158，$1680\times 1024$）。右侧结果面板在触发 \texttt{404 JSON} 与 \texttt{ERR\_BLOCKED\_BY\_ORB} 后安全回退至空白占位图，无页面崩溃或裂图；同时亦直观印证第 5 章 5.4.3 节所指出的“缺显式文字缺件提示”改进空间。}
+\end{figure}
+
+\section{FastAPI 备选原型接口（\texttt{backend/main.py}）结构化契约摘要}\label{sec:app-c-2}
+
+如第 5 章 5.2.1 节与表 5-1 所述，系统后端除默认零依赖标准库服务（\texttt{simple\_server.py}）外，另静态保存有一套 FastAPI 备选原型（\texttt{backend/main.py}，判定状态为 \texttt{IMPLEMENTED}，非默认启动链路，未纳入本轮 EV1--EV6 运行时验收）。该原型提供结构化检索结果查询接口 \texttt{POST /api/reid\_rank\_query}，依据请求体中的模型编号、滑窗尺寸、融合方式、MoE 开关、查询模态与目标 ID 拼接离线路径，优先读取预存的 JSON 结果文件（历史目录存有 3 份静态样例），缺失时走图像或空回退分支。经只读审计，其中代表性预存样例（逻辑键 \texttt{Model\_A / slw8 / attention\_fusion / moe-true / RGB / P\_005}）的顶层字段结构摘录如下（列表项仅展示前 2 条以示契约，数值属历史静态演示样例，不充当算法定量指标）：
+
+\begin{lstlisting}[language={},basicstyle=\footnotesize\ttfamily,frame=single,numbers=left,breaklines=true,xleftmargin=2em,xrightmargin=1em]
+{
+  "metrics": {
+    "mAP": 0.8567,
+    "rank1": 0.9234
+  },
+  "rank_list": [
+    {
+      "id": "000258_cam1_0_01",
+      "image_url": "/datasets/RGB/000258_cam1_0_01.jpg",
+      "score": 0.9923,
+      "timestamp": "2025-10-20 11:00:00",
+      "camera_id": "C01"
+    },
+    {
+      "id": "000258_cam1_0_02",
+      "image_url": "/datasets/RGB/000258_cam1_0_02.jpg",
+      "score": 0.9456,
+      "timestamp": "2025-10-20 11:05:00",
+      "camera_id": "C02"
+    }
+  ],
+  "echo": {
+    "target_id": "P_005",
+    "query_modality": "RGB",
+    "config": {
+      "model_id": "Model_A",
+      "sliding_window": 8,
+      "fusion_method": "attention_fusion",
+      "use_moe": true
+    }
+  }
+}
+\end{lstlisting}
+
+面向第 6 章 6.3.2 节规划的系统演进路线，该结构化契约可作为未来统一 JSON 归档清单与按需在线 GPU 推理服务扩展的参考接口骨架，届时须补充精确检查点 SHA-256 摘要、查询帧文件名及数据集过滤协议字段以实现全链路可追溯。

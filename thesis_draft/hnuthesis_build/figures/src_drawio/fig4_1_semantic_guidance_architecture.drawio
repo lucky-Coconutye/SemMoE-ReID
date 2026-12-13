@@ -1,0 +1,137 @@
+<mxfile host="app.diagrams.net" modified="2026-12-12T15:30:00.000Z" agent="Antigravity-DrawioExpert" version="24.7.17" type="device">
+  <diagram id="fig4-1" name="图4-1 分谱语义引导框架与CMTF_IMSG机制">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="810" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="fig_title" value="&lt;b&gt;分谱语义引导框架离线文本缓存与 CMTF / IMSG 分阶段引导机制图&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;font-weight:normal;color:#475569;&quot;&gt;严格以实线区分经只读源码与资产审计定位的真实数据流及开关，以虚线标示 CMTF 与 IMSG 的阶段设计职责位置&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=15;fontColor=#0F172A;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="12" width="1320" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_leg1" value="&lt;b&gt;━━ 实线框 / 实线箭头&lt;/b&gt;：只读源码与资产审计已定位的真实数据流、开关与静态参数键" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="64" width="455" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_leg2" value="&lt;b&gt;┅┅ 琥珀虚线框 / 虚线箭头&lt;/b&gt;：CMTF / IMSG 阶段设计职责位置（不暗示未逐行核实的内部张量）" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FDF4E3;strokeColor=#B87314;strokeWidth=1.8;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="490" y="64" width="485" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_leg3" value="&lt;b&gt;┅┅ 青色虚线框&lt;/b&gt;：视觉 MS-MoE（按运行配置可选）" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E6F4F1;strokeColor=#1E7A6E;strokeWidth=1.8;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="990" y="64" width="350" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_off_bg" value="" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="114" width="1320" height="186" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_off_hdr" value="&lt;b&gt;离线分谱文本生成、冻结 CLIP 编码与缓存查表契约（实线 · 已通过资产与调用链只读审计）&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#2B5B84;strokeColor=#2B5B84;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#FFFFFF;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=2;spacingBottom=2;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="114" width="1320" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="off_img" value="&lt;b&gt;配对三谱图像观测&lt;/b&gt;&lt;br&gt;(I&lt;sup&gt;(R)&lt;/sup&gt;, I&lt;sup&gt;(N)&lt;/sup&gt;, I&lt;sup&gt;(T)&lt;/sup&gt;)&lt;br&gt;零泄漏边界 O&lt;sub&gt;allow&lt;/sub&gt;(i)&lt;br&gt;（不接触 PID / 异视图）" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="158" width="196" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="off_vlm" value="&lt;b&gt;离线 VLM 分谱描述生成&lt;/b&gt;&lt;br&gt;按模态独立生成 T&lt;sup&gt;(R)&lt;/sup&gt;, T&lt;sup&gt;(N)&lt;/sup&gt;, T&lt;sup&gt;(T)&lt;/sup&gt;&lt;br&gt;附加可见光/近红外/热红外前缀&lt;br&gt;区分各谱可见属性空间" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="270" y="158" width="220" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="off_json" value="&lt;b&gt;三库分谱描述 JSON（每库 6 份）&lt;/b&gt;&lt;br&gt;• RGBNT201：训 3,951 / 测 836&lt;br&gt;• RGBNT100：训 8,675 / 测 8,575&lt;br&gt;• MSVR310：训 1,032 / 测 1,055" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="524" y="158" width="238" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="off_clip" value="&lt;b&gt;冻结 CLIP 文本编码器&lt;/b&gt;&lt;br&gt;离线预编码输出固定维向量&lt;br&gt;t&lt;sup&gt;(m)&lt;/sup&gt; ∈ R&lt;sup&gt;D&lt;sub&gt;t&lt;/sub&gt;&lt;/sup&gt;（设计记 512 维）&lt;br&gt;规避在线大模型显存开销" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="796" y="158" width="214" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="off_pt" value="&lt;b&gt;分谱 .pt 缓存与字典接口&lt;/b&gt;&lt;br&gt;M&lt;sub&gt;cache&lt;/sub&gt;: (sample_key, m) ↦ t&lt;sup&gt;(m)&lt;/sup&gt;&lt;br&gt;开关：&lt;b&gt;DATASETS.USE_TEXT_FEATURES&lt;/b&gt;&lt;br&gt;DataLoader 解包 text_features 字典&lt;br&gt;→ 具名传入 model(..., text_features=...)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.8;fontFamily=Microsoft YaHei;fontSize=10.4;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1044" y="158" width="276" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_img" target="off_vlm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_vlm" target="off_json">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_json" target="off_clip">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_clip" target="off_pt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_on_bg" value="" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#F5F7FA;strokeColor=#64748B;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="362" width="1320" height="378" as="geometry" />
+        </mxCell>
+        <mxCell id="f4_on_hdr" value="&lt;b&gt;多模态视觉主干与两阶段语义引导职责位置（区分已审计开关与设计职责）&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#475569;strokeColor=#64748B;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#FFFFFF;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=2;spacingBottom=2;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="362" width="1320" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="on_vis" value="&lt;b&gt;共享 CLIP ViT-B/16 视觉编码&lt;/b&gt;&lt;br&gt;（含 SIE / SRP / PFA）&lt;br&gt;输入三谱图像 (I&lt;sup&gt;(R)&lt;/sup&gt;, I&lt;sup&gt;(N)&lt;/sup&gt;, I&lt;sup&gt;(T)&lt;/sup&gt;)&lt;br&gt;输出单谱特征序列 X&lt;sup&gt;(m)&lt;/sup&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.6;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="412" width="210" height="124" as="geometry" />
+        </mxCell>
+        <mxCell id="on_moe_opt" value="&lt;b&gt;视觉侧 MS-MoE 支路&lt;/b&gt;&lt;br&gt;&lt;b&gt;【按运行配置可选】&lt;/b&gt;&lt;br&gt;开关：USE_MULTI_SCALE_MOE&lt;br&gt;• RGBNT201 [4,8,16] 开启&lt;br&gt;• MSVR310 [8,16] 联合开启&lt;br&gt;• RGBNT100 微调显式关闭&lt;br&gt;（初始化跳过 28 个 MoE 键）" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E6F4F1;strokeColor=#1E7A6E;strokeWidth=1.8;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.2;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="210" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="on_imsg_bg" value="" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FDF4E3;strokeColor=#B87314;strokeWidth=2;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="294" y="412" width="266" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="on_imsg_t" value="&lt;b&gt;IMSG · 检索期聚合前模态语义引导&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#8A5208;&quot;&gt;【虚线：阶段设计职责位置】&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=0;fontFamily=Microsoft YaHei;fontSize=11.5;fontColor=#4A2D05;fontStyle=0;align=center;verticalAlign=middle;spacing=2;spacingTop=2;spacingBottom=2;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="302" y="420" width="250" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="on_imsg_desc" value="&lt;b&gt;抽象设计接口（式 4-6）&lt;/b&gt;&lt;br&gt;X̃&lt;sub&gt;sem&lt;/sub&gt;&lt;sup&gt;(m)&lt;/sup&gt; = Ψ&lt;sub&gt;IMSG&lt;/sub&gt;(X&lt;sup&gt;(m)&lt;/sup&gt;, t&lt;sup&gt;(m)&lt;/sup&gt;; α&lt;sub&gt;sem&lt;/sub&gt;)&lt;br&gt;• 位于单谱进入 AAM 聚合之前&lt;br&gt;• 面向低质单谱做温和残差校正&lt;br&gt;• 双刃剑风险：误写描述或模板重叠&lt;br&gt;&amp;nbsp;&amp;nbsp;可能随聚合扩散污染视觉排序" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B87314;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.3;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="308" y="462" width="238" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="on_imsg_audit" value="&lt;b&gt;已审计配置开关与日志参数键（实线）&lt;/b&gt;&lt;br&gt;• USE_MODAL_GUIDANCE=True&lt;br&gt;• GUIDANCE_RESIDUAL=True, SCALE=0.1&lt;br&gt;• modal_guidance.{enhancement_scale,&lt;br&gt;&amp;nbsp;&amp;nbsp;visual_norm, text_norm}" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.1;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="308" y="606" width="238" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="on_aam" value="&lt;b&gt;AAM 跨模态聚合&lt;/b&gt;&lt;br&gt;（MM_SS2D + 拼接降维）&lt;br&gt;&lt;br&gt;整合三谱空间上下文&lt;br&gt;输出联合表示&lt;br&gt;F&lt;sub&gt;AAM&lt;/sub&gt; ∈ R&lt;sup&gt;3D&lt;/sup&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F1EEFA;strokeColor=#5B4B9E;strokeWidth=1.8;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="604" y="474" width="162" height="174" as="geometry" />
+        </mxCell>
+        <mxCell id="on_cmtf_bg" value="" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FDF4E3;strokeColor=#B87314;strokeWidth=2;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="810" y="412" width="274" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="on_cmtf_t" value="&lt;b&gt;CMTF · 训练期聚合后跨模态文本融合&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#8A5208;&quot;&gt;【虚线：阶段设计职责位置】&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=0;fontFamily=Microsoft YaHei;fontSize=11.5;fontColor=#4A2D05;fontStyle=0;align=center;verticalAlign=middle;spacing=2;spacingTop=2;spacingBottom=2;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="818" y="420" width="258" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="on_cmtf_desc" value="&lt;b&gt;抽象设计接口（式 4-5）&lt;/b&gt;&lt;br&gt;F&lt;sub&gt;train&lt;/sub&gt; = Φ&lt;sub&gt;CMTF&lt;/sub&gt;(F&lt;sub&gt;AAM&lt;/sub&gt;, {t&lt;sup&gt;(m)&lt;/sup&gt;}; λ&lt;sub&gt;text&lt;/sub&gt;)&lt;br&gt;• 位于 AAM 聚合输出之后&lt;br&gt;• 借属性先验塑形共享嵌入流形&lt;br&gt;• 两阶段策略：冻结视觉底座，以极低&lt;br&gt;&amp;nbsp;&amp;nbsp;学习率微调 31 个语义参数张量" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B87314;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.3;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="824" y="462" width="246" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="on_cmtf_audit" value="&lt;b&gt;已审计配置开关与日志参数键（实线）&lt;/b&gt;&lt;br&gt;• USE_TEXT_FUSION=True&lt;br&gt;• TEXT_FUSION_WEIGHT:&lt;br&gt;&amp;nbsp;&amp;nbsp;0.3 / 0.1 / 0.05 / 0.03 / 0.005&lt;br&gt;• text_adapters.{RGB, NIR, TIR}" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.1;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="824" y="606" width="246" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="on_train_out" value="&lt;b&gt;训练期监督输出&lt;/b&gt;&lt;br&gt;BNNeck + L&lt;sub&gt;ID&lt;/sub&gt; + L&lt;sub&gt;Tri&lt;/sub&gt;&lt;br&gt;（两阶段微调保护视觉先验）&lt;br&gt;&lt;i&gt;独立 CMTF 增益待 B5 验证&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2B5B84;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1126" y="412" width="196" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="on_eval_out" value="&lt;b&gt;检索期排序与受控检验&lt;/b&gt;&lt;br&gt;L2 归一化余弦距离排序&lt;br&gt;&lt;br&gt;&lt;b&gt;预留 B4 三条件检验入口：&lt;/b&gt;&lt;br&gt;S-real / S-off / S-wrong&lt;br&gt;（零训练裁决文本因果必要性）" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#B83B3B;strokeWidth=1.6;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.4;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1126" y="564" width="196" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E7A6E;strokeWidth=1.6;dashed=1;dashPattern=6 4;startArrow=open;endArrow=open;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_vis" target="on_moe_opt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_15" value="X&lt;sup&gt;(m)&lt;/sup&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_vis" target="on_imsg_bg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B87314;strokeWidth=1.8;dashed=1;dashPattern=6 4;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.48;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_imsg_bg" target="on_aam">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_17" value="F&lt;sub&gt;AAM&lt;/sub&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B4B9E;strokeWidth=1.8;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.48;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_aam" target="on_cmtf_bg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B87314;strokeWidth=1.8;dashed=1;dashPattern=6 4;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.22;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_cmtf_bg" target="on_train_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2B5B84;strokeWidth=1.6;dashed=1;dashPattern=6 4;startArrow=none;endArrow=block;endFill=1;exitX=1;exitY=0.74;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="on_cmtf_bg" target="on_eval_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_20" value="text_features 字典 → CMTF（设计接入）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B87314;strokeWidth=1.8;dashed=1;dashPattern=6 4;startArrow=none;endArrow=block;endFill=1;exitX=0.65;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_pt" target="on_cmtf_bg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1223" y="316" />
+              <mxPoint x="947" y="316" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_21" value="text_features 字典 → IMSG（设计接入）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B87314;strokeWidth=1.8;dashed=1;dashPattern=6 4;startArrow=none;endArrow=block;endFill=1;exitX=0.22;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontSize=10.5;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="off_pt" target="on_imsg_bg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1105" y="342" />
+              <mxPoint x="427" y="342" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f4_bottom" value="&lt;b&gt;证据与因果红线：&lt;/b&gt;三库最佳验证（RGBNT201 80.69 / RGBNT100 86.32 / MSVR310 45.54）均属训练期验证；MSVR310 同批次呈仅文本负向（−2.7 / −4.8 pp）与联合正向（+4.5 pp）分化，联合运行存在 ≠ 统计正交互（Δ&lt;sub&gt;int&lt;/sub&gt; 待补齐）。" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=10.8;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="754" width="1320" height="42" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

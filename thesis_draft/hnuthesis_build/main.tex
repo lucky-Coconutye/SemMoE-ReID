@@ -1,0 +1,148 @@
+%!TEX encoding = UTF-8 Unicode
+%!TEX program = xelatex
+% ==============================================================================
+% 湖南大学专业学位硕士学位论文主控文件（双盲匿名送审版）
+% 学位类别：电子信息（专业学位）— 计算机技术方向
+% 编译方式：
+%   - XeLaTeX + BibTeX：latexmk -xelatex -halt-on-error main.tex
+%   - Tectonic：tectonic -X compile main.tex
+% 说明：如需单面彩色电子审阅版，可将选项改为 [master,blind,super,pdf]；
+%       终稿非盲审版可移除 blind 并回填 metadata.tex 与 backmatter 实名信息。
+% ==============================================================================
+
+\documentclass[master,blind,super]{hnuthesis}
+
+\usepackage{unicode-math}
+% 离线 Tectonic 缓存兼容：unicode-math 已全面接管数学字形（latinmodern-math.otf），
+% 将 legacy OML/cmm/OMS/cmsy 映射至已缓存的 10pt 度量以避免小字号表格触发缺失 cmmi9/cmsy9 TFM 查询
+\AtBeginDocument{%
+  \DeclareFontShape{OML}{cmm}{m}{it}{<-> cmmi10}{}%
+  \DeclareFontShape{OML}{cmm}{b}{it}{<-> cmmi10}{}%
+  \DeclareFontShape{OMS}{cmsy}{m}{n}{<-> cmsy10}{}%
+  \DeclareFontShape{OMS}{cmsy}{b}{n}{<-> cmsy10}{}%
+}
+\setCJKmonofont[Path=./]{simsun.ttc}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.88]}{%
+  \IfFontExistsTF{Courier New}{\setmonofont{Courier New}[Scale=0.90]}{}%
+}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[export]{adjustbox}
+
+% 统一编号风格：按章短横线编号，与正文“式（X-Y）”“图 X-Y”“表 X-Y”“算法 X-Y”一致
+\renewcommand{\theequation}{\thechapter-\arabic{equation}}
+\renewcommand{\thefigure}{\thechapter-\arabic{figure}}
+\renewcommand{\thetable}{\thechapter-\arabic{table}}
+\renewcommand{\thealgocf}{\thechapter-\arabic{algocf}}
+
+% 表格自适应列型定义（支持中文自然换行与紧凑三线表排版）
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% 图注与表注统一排版宏（小五号宋体，悬挂对齐，避免与 \caption 混排冲突）
+\newcommand{\hnuFigNote}[1]{%
+  \par\vspace{4pt}%
+  \noindent\begin{minipage}{0.96\textwidth}%
+  \footnotesize\rmfamily\setlength{\baselineskip}{14pt}%
+  \textbf{图注}：#1%
+  \end{minipage}%
+}
+\newcommand{\hnuTabNote}[1]{%
+  \par\vspace{4pt}%
+  \noindent\begin{minipage}{0.98\textwidth}%
+  \footnotesize\rmfamily\setlength{\baselineskip}{14pt}%
+  \textbf{注}：#1%
+  \end{minipage}%
+}
+
+% Draw.io 架构/时序图优雅容错插图宏：
+% 优先加载同名矢量 PDF，其次回退同名 PNG；若尚未导出则自动渲染规范占位框，
+% 后续仅需将 Draw.io 导出 PDF 放入 figures/ 目录并重新编译，无需修改任何 .tex 源码。
+\newcommand{\hnuDrawioGraphic}[3]{%
+  \IfFileExists{figures/#1.pdf}{%
+    \includegraphics[width=#2]{figures/#1.pdf}%
+  }{%
+    \IfFileExists{figures/#1.png}{%
+      \includegraphics[width=#2]{figures/#1.png}%
+    }{%
+      \fbox{%
+        \parbox{0.90\linewidth}{%
+          \centering\vspace{0.9cm}%
+          {\sffamily\bfseries 【待导出矢量图占位：#3】}\\[0.6em]%
+          {\footnotesize\rmfamily%
+            源文件已内置：\texttt{figures/src\_drawio/\detokenize{#1}.drawio}\\
+            请使用 Draw.io 打开并导出矢量 PDF（勾选裁剪与内嵌字体）至 \texttt{figures/\detokenize{#1}.pdf}，\\
+            重新编译即可自动无损替换本占位框，零修改正文 \texttt{.tex} 代码。%
+          }%
+          \vspace{0.9cm}%
+        }%
+      }%
+    }%
+  }%
+}
+
+% 允许较宽的中文行间弹性，显著减少 URL/代码标识符导致的 Overfull \hbox
+\emergencystretch=2.5em
+
+% 导入封面元数据
+\input{metadata}
+
+\begin{document}
+
+% 封面、英文封面、原创性声明与版权授权书
+\maketitle
+
+% 中英文摘要
+\IfFileExists{chapters/abstract.tex}{\input{chapters/abstract}}{}
+
+% 目录
+\tableofcontents
+
+% 插图索引与附表索引
+\begingroup
+  \renewcommand*{\addvspace}[1]{}
+  \phantomsection
+  \listoffigures
+  \newpage
+
+  \phantomsection
+  \listoftables
+  \newpage
+\endgroup
+
+% ==============================================================================
+% 正文章节（第 1 章 至 第 6 章）
+% ==============================================================================
+\mainmatter
+\IfFileExists{chapters/ch01_introduction.tex}{\input{chapters/ch01_introduction}}{}
+\IfFileExists{chapters/ch02_related_work.tex}{\input{chapters/ch02_related_work}}{}
+\IfFileExists{chapters/ch03_visual_moe.tex}{\input{chapters/ch03_visual_moe}}{}
+\IfFileExists{chapters/ch04_semantic_guidance.tex}{\input{chapters/ch04_semantic_guidance}}{}
+\IfFileExists{chapters/ch05_visualization_system.tex}{\input{chapters/ch05_visualization_system}}{}
+\IfFileExists{chapters/ch06_conclusion.tex}{\input{chapters/ch06_conclusion}}{}
+
+% ==============================================================================
+% 参考文献（GB/T 7714 顺序编码制，hnunumerical.bst）
+% ==============================================================================
+\bibliography{ref/refs}
+
+% ==============================================================================
+% 附录 A、B、C
+% ==============================================================================
+\appendix
+\IfFileExists{chapters/app_a_replay_table.tex}{\input{chapters/app_a_replay_table}}{}
+\IfFileExists{chapters/app_b_qualitative.tex}{\input{chapters/app_b_qualitative}}{}
+\IfFileExists{chapters/app_c_engineering.tex}{\input{chapters/app_c_engineering}}{}
+
+% ==============================================================================
+% 盲审脱敏后置部分（攻读学位期间成果与致谢）
+% ==============================================================================
+\backmatter
+\IfFileExists{chapters/publications.tex}{\input{chapters/publications}}{}
+\IfFileExists{chapters/acknowledgements.tex}{\input{chapters/acknowledgements}}{}
+
+\end{document}

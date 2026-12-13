@@ -1,0 +1,248 @@
+%!TEX encoding = UTF-8 Unicode
+% 自动同步自 thesis_draft/chapters/ch04_semantic_guidance.md
+
+\chapter{分谱语义引导设计与探索}\label{ch:4}
+
+第 3 章从同谱视觉读出端切入，构建并剖析了多尺度专家视觉读出模块（MS-MoE）。然而，面对低照度色彩退化、热红外纹理缺失或跨视角外观近似等复杂工况，纯视觉编码器将高维像素压缩为有限维嵌入向量的过程仍可能遗漏若干细粒度但可核验的语义属性。围绕同一 RGB--NIR--TIR 三谱身份检索任务，本章提出并探索一种基于离线视觉语言描述与模态缓存的\textbf{分谱语义引导框架（Spectral-Specific Semantic Guidance Framework）}，聚焦核心问题 Q3：按模态生成的分谱文本在何种信息论前提下能够带来身份区分增量？训练期聚合后融合（CMTF）与检索期聚合前校正（IMSG）各自承担何种设计职责？现有源码审计、三数据集（RGBNT201、RGBNT100、MSVR310）阶段验证与 MSVR310 同批次正负对照又揭示了怎样的效用条件与待解竞争解释？在未完成同检查点受控开关对照前，本章与第 3 章各自维持独立证据链，不预设分谱语义在任意条件下均产生确定性净增益。
+
+\section{分谱语义接入的问题界定与输入契约}\label{sec:4-1}
+
+\subsection{可信属性的条件互信息与身份区分力边界}\label{sec:4-1-1}
+
+引入大视觉语言模型（VLM）\cite{wang2024qwen2vl,li2023blip2,liu2023llava} 生成的图像描述文本时，首先须回答一个理论问题：既然文本完全衍生自目标图像而非独立物理传感测量，它为何仍可能改善视觉检索？这一机制可借助信息论数据处理不等式\cite{cover2006elements} 予以严格界定。
+
+设目标真实身份为随机变量 $Y$，当前允许观测的配对三谱图像为 $X = (I^{(R)}, I^{(N)}, I^{(T)})$，离线文本管线输出的语义表示为 $T = \{T^{(R)}, T^{(N)}, T^{(T)}\}$。在零泄漏协议下，固定文本生成器仅以当前图像 $X$ 为输入而不接触身份标签 $Y$，构成马尔可夫链 $Y \to X \to T$。由条件独立性与数据处理不等式可得：
+
+\begin{equation}\label{eq:4-1}
+I(Y;\, T \mid X) = 0
+\end{equation}
+
+式（4-1）表明，合规生成的图像文本不会创造原始像素中不存在的新身份信息。但实际检索系统并非在像素空间 $X$ 直接匹配，而是经由视觉主干压缩得到有限维表征 $Z = f_{\theta}(X)$。受限于训练样本规模与优化偏置，压缩过程常伴随局部细粒度漏损，即 $I(Y; Z) < I(Y; X)$。当冻结的 VLM 与文本编码器依托大规模图文先验显式保留了被 $Z$ 弱化的可核验属性（如随身配饰、反光纹理边界或热轮廓姿态）时，给定视觉嵌入 $Z$ 后文本仍可能满足：
+
+\begin{equation}\label{eq:4-2}
+I(Y;\, T \mid Z) = H(Y \mid Z) - H(Y \mid Z, T) > 0
+\end{equation}
+
+式（4-1）与式（4-2）界定了分谱语义引导的合法前提：\textbf{文本的价值在于弥补有限维视觉压缩的信息漏损，而非突破原始观测的信息上限}。据此，其应用受三条硬边界制约：
+
+\begin{enumerate}
+\item \textbf{描述准确但缺乏身份区分力的悖论}：“文本语义正确”不等价于“具有身份辨识力”。在车辆基准（RGBNT100、MSVR310）或衣着趋同的夜间行人场景中，VLM 易对大量不同身份输出准确却高度雷同的通用模板（如“黑色轿车”“深色外套行人”）。此类描述在类间严重重叠，使 $I(Y; T \mid Z) \approx 0$；若赋予过大融合权重，反而会拉近异身份样本距离。近期多模态重识别研究（NEXT\cite{li2026next}、DGVR\cite{peng2026dgvr}、CTRL\cite{ding2026ctrl}）亦从不同角度指出了通用描述冗余对细粒度匹配的干扰。
+\item \textbf{跨谱退化噪声与属性幻觉}：可见光在暗光下易出现颜色误判，近红外缺少真实色度，热红外仅反映温度辐射而缺乏纹理标识。若生成器在低质或非可见光谱图像上套用自然图像词汇，易诱发背景模板冗余与属性幻觉，进而污染视觉特征。
+\item \textbf{观测边界与零泄漏原则}：第 $i$ 条样本的文本生成必须严格限定于其自身单次配对观测集合：
+\begin{equation}\label{eq:4-3}
+\mathcal{O}_{\text{allow}}(i) = \left\{\left(I_i^{(R)},\, I_i^{(N)},\, I_i^{(T)}\right)\right\}
+\end{equation}
+
+\end{enumerate}
+
+严禁生成过程越出式（4-3）界定的允许观测集合读取身份编号（PID）、文件名隐含标签、图库或查询集中的同身份其他视图以及测试集全局统计信息。任何越界线索均会破坏重识别评测的合法性。
+
+\subsection{离线分谱文本生成、CLIP 编码与缓存配对契约}\label{sec:4-1-2}
+
+现有视觉语言重识别方法大致分为两类：其一是以 CLIP-ReID\cite{li2023clipreid}、TVI-LFM\cite{hu2024tvilfm} 与 ICPL-ReID\cite{li2026icpl} 为代表的隐式提示学习；其二是以 IDEA\cite{wang2025idea}、NEXT\cite{li2026next} 与 DSGM\cite{zhou2026dsgm} 为代表的显式 VLM 描述引导。鉴于 RGB、NIR 与 TIR 成像物理机制迥异，本文探索\textbf{分谱文本契约}：针对三路光谱分别生成独立描述 $T^{(R)}$、$T^{(N)}$、$T^{(T)}$，并附加可见光、近红外与热红外模态前缀以区分语义空间，避免将可见光色彩线索与热红外轮廓线索混为一谈。
+
+为避免训练与检索阶段在线运行大模型带来高额显存与延迟开销，系统采用“\textbf{离线描述生成 $\to$ 冻结 CLIP 预编码 $\to$ 按键落盘缓存 $\to$ 运行时查表加载}”的离线管线：先由 VLM 生成各划分与各模态描述 JSON，再经冻结 CLIP 文本编码器\cite{radford2021clip} 离线映射为固定维度向量 $t^{(m)} \in \mathbb{R}^{D_t}$（中期设计记录为 $D_t = 512$，与视觉投影维度 $D=512$ 对齐）并保存为训练/测试 \texttt{.pt} 缓存。运行时按“样本键 + 光谱”执行确定性查表：
+
+\begin{equation}\label{eq:4-4}
+\mathcal{M}_{\text{cache}}:\; (\text{sample\_key},\, m) \longmapsto t^{(m)} \in \mathbb{R}^{D_t}, \quad m \in \{R, N, T\}
+\end{equation}
+
+契约要求视觉图像键与文本缓存键在单样本粒度严格一一对应；遇缺失键应显式告警或执行预定义旁路回退，严禁静默错位补齐。
+
+只读科研资产审计表明，RGBNT201\cite{zheng2021pfnet}、RGBNT100\cite{li2020rgbnt100} 与 MSVR310\cite{zheng2023msvr310} 三个数据集的正式缓存目录均已定位到完整资产，每库含 6 份分谱描述 JSON（训练/测试 $\times$ RGB/NI/TI）与 6 份对应 \texttt{.pt} 特征文件。逐文件统计显示，三库各模态 JSON 的训练/测试条目数分别为：\textbf{RGBNT201 每模态 3,951 / 836 条}、\textbf{RGBNT100 每模态 8,675 / 8,575 条}、\textbf{MSVR310 每模态 1,032 / 1,055 条}。审计同时检出一处历史备份瑕疵：早期备用目录中 RGBNT100 近红外测试集 JSON 存在局部截断无法解析，而正式缓存目录中的对应 JSON 均可完整解析。需审慎声明，当前审计已核实文件存在性与解析完整性，但 \texttt{.pt} 缓存的逐样本键覆盖率、张量维度一致性、无泄漏核查以及历史生成所用的 VLM 提示词与 CLIP 编码器精确版本，仍待后续推理复核阶段逐项确认。
+
+\section{分阶段语义引导机制设计}\label{sec:4-2}
+
+面向“训练期聚合后高层特征需要语义监督塑形”与“检索期低质单谱特征易在聚合前发生偏移”两类需求，框架在设计上将语义接入划分为两个阶段机制：\textbf{训练期聚合后跨模态文本融合（CMTF）}与\textbf{检索期聚合前模态语义引导（IMSG）}。
+
+须预先划清证据边界：当前本地受保护代码树仅保存中期设计记录、离线图集调用脚本与远端只读资产审计报告，远端语义训练源码尚未在本地完成逐行镜像与张量级复现。因此，\textbf{本节对 CMTF 与 IMSG 的阐述严格定位于“设计职责与架构假设”}；除已在归档配置与训练日志中直接印证的开关、融合系数与可训练参数名称外，\textbf{严禁依据模块命名推测或编造未经源码核实的内部张量维度、注意力头数或具体门控算子公式}。
+
+\subsection{训练期聚合后跨模态文本融合设计（CMTF）}\label{sec:4-2-1}
+
+\textbf{设计动机。} 在 MambaPro\cite{wang2025mambapro} 及第 3 章视觉底座中，三路光谱特征经共享编码器与 AAM 状态空间扫描后汇总为联合视觉表示 $F_{\text{AAM}}$。仅依赖离散身份分类损失与三元组距离约束时，小规模多谱数据集（如 RGBNT201、MSVR310）容易拟合局部光照或背景伪影而缺乏高层语义参照。借鉴近期视觉语言对齐与多模态调制思路\cite{zhou2026dsgm,li2026lamp,su2026ccl}，CMTF 旨在训练阶段引入可解释属性先验以约束共享嵌入空间的几何结构。
+
+\textbf{设计职责与抽象接口。} 依据中期设计方案，CMTF 定位于\textbf{训练期 AAM 聚合特征之后}。其核心设想是保持上游视觉骨干与 AAM 扫描通路完整，通过分模态文本适配器（两阶段微调日志明确打印了 \texttt{text\_\allowbreak{}adapters.RGB}、\texttt{text\_\allowbreak{}adapters.NIR} 与 \texttt{text\_\allowbreak{}adapters.TIR} 等可训练参数键）将离线三谱文本特征 $\{t^{(R)}, t^{(N)}, t^{(T)}\}$ 投影至视觉聚合空间，再以小系数门控残差形式融合进 $F_{\text{AAM}}$。在设计级抽象层面，该阶段接口表示为：
+
+\begin{equation}\label{eq:4-5}
+F_{\text{train}} = \Phi_{\text{CMTF}}\!\left(F_{\text{AAM}},\, \left\{t^{(R)}, t^{(N)}, t^{(T)}\right\};\, \lambda_{\text{text}}\right)
+\end{equation}
+
+其中 $\lambda_{\text{text}} > 0$ 为文本融合残差权重（对应归档配置中的 \texttt{TEXT\_\allowbreak{}FUSION\_\allowbreak{}WEIGHT}，历史取值涵盖 \texttt{0.3}、\texttt{0.1}、\texttt{0.05}、\texttt{0.03} 与 \texttt{0.005}），$\Phi_{\text{CMTF}}(\cdot)$ 抽象表示分模态适配与聚合后融合映射。融合后的 $F_{\text{train}}$ 送入 BNNeck 与身份/度量损失计算，借反向传播塑形上游视觉表示。
+
+\textbf{设计权衡与归因边界。} 从优化动力学视角看，将 CMTF 置于 AAM 聚合之后具有明确的结构权衡：聚合后特征已整合三谱空间上下文，语义残差无需在底层直接干预单谱图块编码，从而降低了局部光照噪点与文本先验正面冲突的风险。在训练策略上，从零联合优化与两阶段渐进微调呈现显著差异：若在视觉主干尚未收敛的早期直接以较大权重（如 \texttt{0.3}）介入随机初始化的文本适配器，反向传播梯度容易扰动预训练视觉先验；而先固化视觉底座、再以极低学习率（如 \texttt{1e-5} 或 \texttt{5e-6}）单独微调 31 个语义参数的两阶段策略，则在保护既有视觉判别流形方面更为稳健。与 IDEA\cite{wang2025idea} 的反演文本协同聚合或 NEXT\cite{li2026next} 的多粒度文本调制专家相比，本文 CMTF 的设计定位更为轻量，不改动既有 AAM 状态空间扫描拓扑。然而，由于历史归档实验通常同步开启文本融合（\texttt{USE\_\allowbreak{}TEXT\_\allowbreak{}FUSION}）与模态引导（\texttt{USE\_\allowbreak{}MODAL\_\allowbreak{}GUIDANCE}），现有端到端日志无法单独拆出 CMTF 在训练期的贡献，其独立作用须经固定关闭推理引导的两路受控训练对照协议（验证块 B5）予以检验。
+
+\subsection{检索期聚合前模态语义引导设计（IMSG）}\label{sec:4-2-2}
+
+\textbf{设计动机。} 即使训练期已建立良好嵌入空间，测试与检索阶段的单条样本仍可能因强阴影、低照度或微弱温差出现单谱退化。若受损谱段特征未经校正即进入 AAM 跨模态交互，异常响应可能在早期向其他谱段扩散。参考多模态语义先验引导思路\cite{wang2025idea,li2026icpl,zhou2026inspi}，本框架在设计层面设置\textbf{检索期聚合前模态语义引导（IMSG）}，试图在跨谱聚合前以对应模态文本对单谱视觉特征施加温和残差校正。
+
+\textbf{设计职责与抽象接口。} 不同于作用于聚合后的 CMTF，IMSG 被定位于\textbf{各单模态特征进入 AAM 跨模态聚合之前}。针对每一模态 $m \in \{R, N, T\}$，模块接收视觉特征 $X^{(m)}$ 与缓存查表得到的同谱文本向量 $t^{(m)}$，经轻量归一化与小系数残差引导（归档配置可见 \texttt{USE\_\allowbreak{}MODAL\_\allowbreak{}GUIDANCE=True}、\texttt{GUIDANCE\_\allowbreak{}RESIDUAL=True}、\texttt{GUIDANCE\_\allowbreak{}SCALE=0.1}，两阶段日志记录 \texttt{modal\_\allowbreak{}guidance.enhancement\_\allowbreak{}scale}、\texttt{modal\_\allowbreak{}guidance.visual\_\allowbreak{}norm} 与 \texttt{modal\_\allowbreak{}guidance.text\_\allowbreak{}norm} 等参数键），输出校正后单模态特征 $\tilde{X}^{(m)}_{\text{sem}}$ 再送入 AAM 聚合。其设计级抽象接口记为：
+
+\begin{equation}\label{eq:4-6}
+\tilde{X}^{(m)}_{\text{sem}} = \Psi_{\text{IMSG}}\!\left(X^{(m)},\, t^{(m)};\, \alpha_{\text{sem}}\right), \quad m \in \{R, N, T\}
+\end{equation}
+
+其中 $\alpha_{\text{sem}}$ 为小幅度校正缩放系数，$\Psi_{\text{IMSG}}(\cdot)$ 抽象概括归一化对齐与聚合前残差校正。需要重申，式（4-5）与式（4-6）均为阶段职责层面的抽象接口表达，两者在训练与验证各轮中的确切分支条件及内部张量算子仍须待远端源码逐行审计后方能锁定。
+
+\begin{figure}[htbp]
+\centering
+\hnuDrawioGraphic{fig4_1_semantic_guidance_architecture}{0.96\textwidth}{图 4-1 分谱语义引导框架离线文本缓存与 CMTF/IMSG 阶段引导机制图}
+\caption{分谱语义引导框架离线文本缓存与 CMTF/IMSG 阶段引导机制图}
+\label{fig:4-1}
+\hnuFigNote{实线方框与实线箭头标注经只读源码及资产审计已定位的真实数据流与配置开关，包括配对三谱图像、三库分谱描述 JSON、冻结 CLIP 预编码 \texttt{.pt} 缓存、数据加载器文本字典传递接口（\texttt{DATASETS.USE\_\allowbreak{}TEXT\_\allowbreak{}FEATURES}）及语义控制开关（\texttt{USE\_\allowbreak{}TEXT\_\allowbreak{}FUSION}、\texttt{TEXT\_\allowbreak{}FUSION\_\allowbreak{}WEIGHT}、\texttt{USE\_\allowbreak{}MODAL\_\allowbreak{}GUIDANCE}）；虚线方框与虚线箭头明确标示 CMTF（训练期 AAM 聚合后融合）与 IMSG（检索期 AAM 聚合前校正）的设计职责位置，不暗示未经源码逐行核实的内部张量维度或注意力结构。视觉侧 MS-MoE 分支标注为“按运行配置可选”，以如实体现 RGBNT100 语义微调关闭视觉 MoE、而 RGBNT201/MSVR310 相关运行开启视觉 MoE 的历史配置差异。}
+\end{figure}
+
+\textbf{聚合前校正的双刃剑风险与分谱必要性。} 图 4-1 直观呈现了离线语义缓存与两阶段引导在整体链路中的位置关系，同时也揭示了 IMSG 的内在张力。一方面，多谱传感器的质量退化通常呈非对称分布（例如夜间低照度主要损伤 RGB 纹理，而环境热平衡或强日照反射则主要削弱 TIR 对比度），采用与当前光谱严格对应的分谱描述 $t^{(m)}$ 实施聚合前残差引导（配合小幅度缩放开关 \texttt{GUIDANCE\_\allowbreak{}RESIDUAL=True} 与 \texttt{GUIDANCE\_\allowbreak{}SCALE=0.1}），理论上比共享单一全局句更能贴合各谱段的可见属性边界；但另一方面，由于 IMSG 介入位置早于 AAM 跨模态交互，一旦离线文本存在 4.1.1 节所述的通用模板重叠、暗光颜色误判或热图幻觉，噪声向量将直接混入受损谱段并随状态空间扫描扩散至全局聚合特征，进而引发排序退化。这一正负张力为 4.4 节跨数据集实验结果的分化提供了直接机制视角。
+
+\section{实现证据、调用链与联合运行范围}\label{sec:4-3}
+
+\subsection{可见接口、源码审计边界与调用链追踪}\label{sec:4-3-1}
+
+为避免混淆“架构设计”与“已核实代码实现”，本节依据本地源码只读检查与远端资产审计记录，客观梳理分谱语义管线的已证实现与未闭合审计边界：
+
+\begin{enumerate}
+\item \textbf{离线评估调用链已本地核实}：本地多模态检索图集生成脚本显式从独立语义工作树导入模型构建与数据加载模块；当有效配置中 \texttt{DATASETS.USE\_\allowbreak{}TEXT\_\allowbreak{}FEATURES} 为真时，验证批次额外解包分谱文本字典 \texttt{text\_\allowbreak{}features} 并以具名参数 \texttt{text\_\allowbreak{}features=text\_\allowbreak{}features} 传入 \texttt{model(...)} 前向函数完成特征提取与余弦排序。这直接证实语义模型具备显式的文本字典消费入口。
+\item \textbf{远端入口、开关与权重静态键已通过只读审计定位}：远端资产审计已在独立语义工作树中定位到数据加载器的文本读取逻辑、模型前向中的模态引导与文本残差调用位置，以及覆盖标准训练、Stage2-Text 与 Stage2-MoE 的运行入口和数据集 YAML 配置。对 RGBNT201、RGBNT100 与 MSVR310 三份关联正式图集的最佳权重（\texttt{Best} 检查点）执行的静态 ZIP 目录与键名检查，均检出文本语义相关参数键；同时，RGBNT201 与 RGBNT100 的 Stage2-Text 训练日志明确打印共有 \textbf{31 个}可训练参数张量（对应 \texttt{text\_\allowbreak{}adapters.\{RGB, NIR, TIR\}} 与 \texttt{modal\_\allowbreak{}guidance} 子模块），其余视觉骨干与聚合参数（分别为 612 个与 570 个）保持冻结。
+\item \textbf{权重序列化加载特性与未闭合审计边界}：核查历史训练与可视化脚本的加载逻辑可知，最佳检查点默认持久化保存模型状态字典（\texttt{model.state\_\allowbreak{}dict()}），而不必然捆绑完整优化器、学习率调度器与随机数状态；两阶段微调入口与离线图集生成脚本均按键名及张量形状执行部分匹配加载，并打印成功载入与跳过的参数键数量。这一工程设计虽支持跨阶段切换视觉 MoE 开关或调整专家隐藏维度，却也意味着必须对最终权重进行独立的全量键覆盖核验。与此同时，仍存在三项尚未闭合的审计边界：其一，本地主保护代码树中的常规视觉主干 \texttt{make\_\allowbreak{}model} 前向并不接收 \texttt{text\_\allowbreak{}features} 形参，说明语义实现独立位于专用工作树；其二，远端语义 Python 源码尚未完整镜像至本地逐行核查，CMTF 与 IMSG 在不同轮次中的具体分支激活与失活边界仍有待确认；其三，三份主要最佳检查点目前仅完成静态键名查看与改名日志对照，尚未执行完整张量反序列化加载、全量校验和与独立测试集重放。
+\end{enumerate}
+
+\subsection{视觉与语义联合配置的历史运行证据与缺口}\label{sec:4-3-2}
+
+核查历史原始日志与静态键审计可确认：第 3 章视觉读出模块（MS-MoE）与本章分谱语义框架在研发历史上\textbf{确实存在同配置联合训练记录}，但各数据集上的模块组合并不统一：
+
+\begin{itemize}
+\item \textbf{MSVR310 联合训练实证（归档编号 \texttt{Archive-MSVR-Joint}）}：该运行从标准训练入口启动，有效配置同时开启双尺度视觉 MoE（\texttt{USE\_\allowbreak{}MULTI\_\allowbreak{}SCALE\_\allowbreak{}MOE=True}，\texttt{MOE\_\allowbreak{}SCALES=[8, 16]}，隐藏维 1024，温度 0.5）、文本融合（\texttt{TEXT\_\allowbreak{}FUSION\_\allowbreak{}WEIGHT=0.005}）与模态引导（\texttt{USE\_\allowbreak{}MODAL\_\allowbreak{}GUIDANCE=True}）。原始日志逐轮打印双专家路由权重（如第 1 轮 \texttt{[E0: 0.502 | E1: 0.498]}，第 30 轮最佳验证点 \texttt{[E0: 0.510 | E1: 0.490]}），且对应最佳检查点静态键审查同时检出两个滑窗分支、路由网络与文本模块参数键。
+\item \textbf{RGBNT201 联合与两阶段实证}：留存有 60 轮从零联合运行（\texttt{Archive-201-Joint}，三尺度 \texttt{[4, 8, 16]} + 文本 \texttt{0.3}，第 40 轮 77.58\%）以及两阶段微调链（\texttt{Archive-201-S2MoE} 至 \texttt{Archive-201-S2Text-005}，后者静态键同时包含三尺度滑窗分支、路由网络与文本模块）。
+\item \textbf{RGBNT100 非联合边界}：关联正式图集的 \texttt{Archive-100-S2Text-003}（86.32\%）在配置中显式关闭视觉 MoE（\texttt{USE\_\allowbreak{}MULTI\_\allowbreak{}SCALE\_\allowbreak{}MOE=False}），加载时跳过全部 28 个视觉 MoE 参数键，静态键检查仅见文本模块而无视觉 MoE 分支。
+\end{itemize}
+
+须严守一条因果边界：\textbf{联合运行存在绝不等同于证明视觉与语义存在正交互}。在 $2 \times 2$ 因子设计下，记纯基线、仅视觉 MoE、仅分谱语义与联合配置的性能分别为 $Y_{00}$、$Y_{10}$、$Y_{01}$ 与 $Y_{11}$，统计交互效应定义为：
+
+\begin{equation}\label{eq:4-7}
+\Delta_{\text{int}} = Y_{11} - Y_{10} - Y_{01} + Y_{00}
+\end{equation}
+
+由于 RGBNT201 缺少同配方四格、MSVR310 缺失仅视觉 MoE 单臂（$Y_{10}$）、RGBNT100 则关闭了视觉 MoE，现有归档无法有效估计式（4-7）定义的交互统计量 $\Delta_{\text{int}}$。从跨库形态差异亦可看出，三库历史配置分别演化出了“三尺度视觉 MoE + 两阶段文本微调”（RGBNT201）、“双尺度视觉 MoE + 从零联合训练”（MSVR310）与“关闭视觉 MoE + 两阶段文本微调”（RGBNT100）三种非对称组合。欲在后续工作中真正闭合视觉与语义的交互归因，须在同一数据集与统一超参配方下锁定共享初始化张量摘要、一致随机数流与固定终点轮次，完整补齐四格对照（例如 4.4.1 节针对 MSVR310 规划的同条件仅视觉单臂对照）。在此之前，全篇坚持第 3 章与第 4 章各自承担独立问题，不虚构跨章逐级叠加净增益。
+
+\section{阶段性实验观察、定性案例与效用边界}\label{sec:4-4}
+
+\subsection{三库阶段演进验证与 MSVR310 同批次正负对照}\label{sec:4-4-1}
+
+本节严格按“\textbf{训练期间最佳验证}”口径汇报阶段实验结果。须说明精度来源：所有原始日志均以一位小数打印验证 mAP（如 \texttt{80.7\%}、\texttt{86.3\%}、\texttt{45.5\%}），表中两位小数 mAP（如 \texttt{80.69\%}、\texttt{86.32\%}、\texttt{45.54\%}）来自同一最佳轮保存检查点时触发的目录改名事件，表中并列保留以保可追溯性。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\caption{三数据集分谱语义配置阶段演进与训练期间最佳验证记录表}
+\label{tab:4-1}
+\begin{tabularx}{\textwidth}{Y{2.8cm} L C{1.0cm} C{2.3cm} C{1.3cm} Y{2.8cm}}
+\toprule
+\textbf{数据集与脱敏归档编号} & \textbf{运行阶段与关键配置说明} & \textbf{最佳轮} & \textbf{登记 mAP / 同轮 Rank-1（\%）} & \textbf{日志 mAP（\%）} & \textbf{初始化继承与资产备注} \\
+\midrule
+\multicolumn{6}{l}{\textbf{RGBNT201}（行人，$256 \times 128$）} \\
+\midrule
+\texttt{Archive-201-Early60} & 早期语义配置（60 轮计划，日志至第 48 轮） & 25 & 75.5 / 78.2 & 75.5 & 早期探索阶段负向记录 \\
+\texttt{Archive-201-Joint} & 全程联合，三尺度 \texttt{[4, 8, 16]} + 文本 \texttt{0.3} & 40 & 77.58 / 80.4 & 77.6 & 从零 60 轮联合训练 \\
+\texttt{Archive-201-S2MoE} & Stage2-MoE，三尺度 \texttt{[4, 8, 16]} + 文本 \texttt{0.3} & 6 & 80.49 / 84.6 & 80.5 & 继自早期语义检查点（78.87\%）；后续初始化源 \\
+\textbf{\texttt{Archive-201-S2Text-005}} & \textbf{Stage2-Text，三尺度 \texttt{[4, 8, 16]} + 文本 \texttt{0.05} + 引导} & \textbf{16} & \textbf{80.69 / 84.2} & \textbf{80.7} & \textbf{继自 \texttt{S2MoE}（载 671 跳 9）；关联图 4-2 图集} \\
+\texttt{Archive-201-S2Text-010} & Stage2-Text，三尺度 \texttt{[4, 8, 16]} + 文本 \texttt{0.1} + 引导 & 16 & 80.69 / 84.2 & 80.7 & 继自 \texttt{S2MoE}；抽样权重哈希不同于 \texttt{0.05} 版 \\
+\texttt{Archive-201-S2Head-005} & Stage2-Text，文本 \texttt{0.05}（\texttt{text\_\allowbreak{}head} 备选） & 12 & 80.68 / 84.1 & 80.7 & 继自 \texttt{S2MoE}；阶段备选参照 \\
+\midrule
+\multicolumn{6}{l}{\textbf{RGBNT100}（车辆，$128 \times 256$）} \\
+\midrule
+\texttt{Archive-100-VisInit} & 视觉双尺度 \texttt{[8, 16]}，文本关闭 & 12 & 86.22 / 96.5 & 86.2 & 后续语义微调初始化源 \\
+\textbf{\texttt{Archive-100-S2Text-003}} & \textbf{Stage2-Text，文本 \texttt{0.03} + 引导，视觉 MoE 关闭} & \textbf{16} & \textbf{86.32 / 96.6} & \textbf{86.3} & \textbf{继自 \texttt{VisInit}（载 615 跳 28）；关联图 4-2 图集} \\
+\midrule
+\multicolumn{6}{l}{\textbf{MSVR310}（跨场景车辆，$128 \times 256$）} \\
+\midrule
+\textbf{\texttt{Archive-MSVR-Joint}} & \textbf{双尺度 \texttt{[8, 16]} MoE + 文本 \texttt{0.005} + 引导联合} & \textbf{30} & \textbf{45.54 / 62.6} & \textbf{45.5} & \textbf{标准入口 60 轮联合训练；关联附录 B 图集} \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{表中全为训练期间验证集最佳轮读数，尚未执行独立测试集权重重放；三库分辨率、批量与采样设置各异，不可跨库直比。另有一条早期 5 轮快速联通性测试记录（RGBNT201 上 66.8\% / 71.8\%）仅属中期流程校验材料，不计入正式性能对照。}
+\end{table}
+
+\textbf{三库阶段演进与初始化链条辨析。} 解读表 4-1 须重点厘清两条初始化继承链，杜绝将其误读为分谱文本的独立净收益：
+
+\begin{itemize}
+\item \textbf{RGBNT201（\texttt{80.49\% $\to$ 80.69\%}）}：早期 60 轮探索（75.5\% / 78.2\%）与大权重全程联合（77.58\% / 80.4\%，文本 \texttt{0.3}）均显著低于第 3 章异条件下的纯视觉高分归档，提示初期以大权重注入文本易干扰主干收敛。转入两阶段微调后，\texttt{0.05} 与 \texttt{0.1} 两个配置均在第 16 轮取得 \textbf{80.69\% / 84.2\%}（日志 80.7\%；二者权重抽样哈希不同，正式图集指向 \texttt{0.05} 版）。该微调相较 \texttt{Archive-201-S2MoE}（80.49\% / 84.6\%）仅见 +0.20 pp mAP 变化且 Rank-1 下降 0.4 pp；更关键的是，前阶段本身已开启文本融合（\texttt{0.3}）与模态引导，后阶段还同时改变了批量（64 $\to$ 32）、每身份采样数（4 $\to$ 8）、种子（1111 $\to$ 42）、\texttt{NECK\_\allowbreak{}FEAT}（\texttt{before} $\to$ \texttt{after}）与专家隐藏维（1024 $\to$ 1280），导致初始化加载 \textbf{671} 项并因维度变化跳过 \textbf{9} 个专家参数，继而以 \texttt{1e-5} 学习率仅微调 31 个语义参数。
+\item \textbf{RGBNT100（\texttt{86.22\% $\to$ 86.32\%}）}：\texttt{Archive-100-S2Text-003} 在第 16 轮录得 \textbf{86.32\% / 96.6\%}（日志 86.3\%），较纯视觉初始化源仅变化 +0.10 pp mAP 与 +0.1 pp Rank-1。但该运行关闭了视觉 MoE，初始化载入 \textbf{615} 项并跳过全部 \textbf{28} 个视觉 MoE 参数键，且改用 20 轮极低学习率（\texttt{5e-6}）微调 31 个语义参数，故架构开关与训练阶段同步变动，同样不可归因为文本净增益。此外，三库保留的融合系数普遍收缩至极小量级（\texttt{0.05}、\texttt{0.03}、\texttt{0.005}），侧面印证了文本仅宜作为轻度扰动项介入视觉度量空间。
+\end{itemize}
+
+为在更接近受控的同批次设定下观察文本效用，表 4-2 汇总 MSVR310 同一实验批次的四组运行（统一 60 轮、seed 1111、batch 64、$K=4$、LR \texttt{3.5e-4}、余弦退火调度（10 轮线性预热，终点 $3.5\times10^{-7}$；配置中 \texttt{STEPS=(30, 50)} 未生效）、每 5 轮验证），同步给出各运行最佳轮、复盘统一比较点第 30 轮及原定终点第 60 轮的日志指标。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{MSVR310 同批次配置正负对照观察表（统一 60 轮、seed 1111、batch 64、$K=4$、LR \texttt{3.5e-4}）}
+\label{tab:4-2}
+\begin{tabularx}{\textwidth}{L C{1.0cm} C{2.1cm} C{2.1cm} C{2.1cm} C{1.8cm}}
+\toprule
+\textbf{脱敏归档编号与配置方案} & \textbf{最佳轮} & \textbf{各运行最佳 mAP / Rank-1（\%）} & \textbf{固定第 30 轮日志 mAP / Rank-1（\%）} & \textbf{固定第 60 轮日志 mAP / Rank-1（\%）} & \textbf{相对基线第 30 轮差值（pp）} \\
+\midrule
+\texttt{Archive-MSVR-Base}（基线，关视觉 MoE、关文本） & 30 & 40.95 / 59.1 & 41.0 / 59.1 & 39.6 / 53.5 & — \\
+\texttt{Archive-MSVR-Text003}（仅文本 \texttt{0.03} + 引导，关视觉 MoE） & 30 & 38.32 / 56.2 & 38.3 / 56.2 & 35.9 / 50.6 & $-$2.7 / $-$2.9 \\
+\texttt{Archive-MSVR-Text0005}（仅文本 \texttt{0.005} + 引导，关视觉 MoE） & 25 & 38.53 / 53.5 & 36.2 / 53.1 & 36.5 / 51.1 & $-$4.8 / $-$6.0 \\
+\texttt{Archive-MSVR-Joint}（视觉 \texttt{[8, 16]} MoE + 文本 \texttt{0.005} + 引导） & 30 & 45.54 / 62.6 & 45.5 / 62.6 & 43.2 / 57.5 & +4.5 / +3.5 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{各运行最佳 mAP 两位小数来自同轮改名事件，第 30 轮与第 60 轮采用日志一位小数计算百分点（pp）差值。本批次尚缺同条件“仅视觉 MoE”单臂、严格共享初始化核验与多种子重复。}
+\end{table}
+
+% SLOT-CH4-MSVR-VIS: 待补跑 MSVR310 同批次“开 [8,16] 视觉 MoE、关文本”单臂（P2，保持 60 轮、seed 1111、batch 64、K=4、LR 3.5e-4 及一致视觉 MoE 超参）后，回填表 4-2 补齐完整 2×2 因子四格并计算交互统计量 Δ_int = Y_11 - Y_10 - Y_01 + Y_00。
+
+\textbf{MSVR310 正负对照现象分析。} 表 4-2 呈现出鲜明的双向信号：一方面，\textbf{两次关闭视觉 MoE 的仅文本运行在固定第 30 轮均明显低于基线}：\texttt{0.03} 版较基线下降 \textbf{2.7 pp} mAP / \textbf{2.9 pp} Rank-1，\texttt{0.005} 版下降 \textbf{4.8 pp} mAP / \textbf{6.0 pp} Rank-1（即便取其第 25 轮峰值 38.53\% / 53.5\% 仍低 2.42 pp mAP），至第 60 轮终轮两者仍落后基线 3.7 pp 与 3.1 pp。这一负向反例与 4.1.1 节分析一致：在跨场景且车身外貌高度同质化的 MSVR310 上，直接叠加离线文本极易引入模板重叠与噪声。另一方面，\textbf{同步开启 \texttt{[8, 16]} 视觉 MoE 与 \texttt{0.005} 文本的联合配置呈现正向观察}，第 30 轮达 \textbf{45.5\% / 62.6\%}（改名 45.54\%，较基线高 \textbf{4.5 pp} mAP / \textbf{3.5 pp} Rank-1，较同系数仅文本组高 \textbf{9.3 pp} mAP），第 60 轮仍以 \textbf{43.2\% / 57.5\%} 高出基线 3.6 pp mAP。但需指出，联合组相对仅文本 \texttt{0.005} 组同时改动了视觉 MoE 开关、尺度、门控温度（1.0 $\to$ 0.5）与平衡损失权重（0.01 $\to$ 0.0），且批次缺少同条件仅视觉 MoE 单臂对照，无法剥离 45.5\% 的领先究竟完全源自视觉 MoE 还是存在跨模块协同。因此，本章如实保留正负观察而不外推为“文本普遍有害”或“已证正交互”。
+
+\subsection{跨数据集精选 Top-K 定性案例与过滤协议边界}\label{sec:4-4-2}
+
+为直观检视三库归档模型在具体查询上的跨谱排序行为，图 4-2 展示与正式验证过滤口径一致的 RGBNT201 与 RGBNT100 代表性 Top-10 案例；存在过滤口径差异的 MSVR310 样例（查询 \texttt{000002}）则移入附录 B 单独说明。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig4_2a_rgbnt201_000279_top10.png}\\[4pt]
+{\footnotesize （a）RGBNT201 行人查询 \texttt{000279}（\texttt{Archive-201-S2Text-005}，Top-10 命中 8/10）}\\[8pt]
+\includegraphics[width=0.94\textwidth]{figures/fig4_2b_rgbnt100_000598_top10.png}\\[4pt]
+{\footnotesize （b）RGBNT100 车辆查询 \texttt{000598}（\texttt{Archive-100-S2Text-003}，Top-10 命中 10/10）}
+\caption{RGBNT201（查询 \texttt{000279}）与 RGBNT100（查询 \texttt{000598}）精选 Top-10 跨模态检索定性案例图组}
+\label{fig:4-2}
+\hnuFigNote{（a）RGBNT201 查询 \texttt{000279}（权重指向 \texttt{Archive-201-S2Text-005}，文本系数 \texttt{0.05}），采用三行分谱排版（依次为 RGB、NIR、TIR），蓝框为查询、绿框为同身份命中、红框为误排，Top-10 共命中 8 个同身份候选；（b）RGBNT100 查询 \texttt{000598}（权重指向 \texttt{Archive-100-S2Text-003}，文本系数 \texttt{0.03}，视觉 MoE 关闭），采用单候选三谱拼接排版，Top-10 全部命中 10 个同身份候选。精选边界：脚本按顺序优先抽取 Top-10 含至少 1 个同身份正例的查询（每库 12 例），单查询命中数仅作定性示意，不可外推为全量统计；MSVR310 样例 \texttt{000002}（Top-10 命中 3 个）因脚本过滤口径与正式评估不同，单独收录于附录 B。}
+\end{figure}
+
+观察三库案例可见鲜明的任务形态差异：RGBNT201 行人查询 \texttt{000279}（权重严格绑定 \texttt{0.05} 版本，区分于同分 \texttt{0.1} 运行）在三行分谱视图中前 10 位召回 \textbf{8 个}同身份候选，仅有的 2 个误排样本在衣着明暗对比与热轮廓比例上与目标高度相近；RGBNT100 车辆查询 \texttt{000598} 以单候选三谱拼接版式呈现，在受控视角下 Top-10 全部命中（\textbf{10/10}）；相较之下，附录 B 所列 MSVR310 跨场景车辆查询 \texttt{000002}（三行排版）在 Top-10 中仅命中 \textbf{3 个}同身份候选，其余干扰项具有相近车身轮廓与热辐射分布，与 MSVR310 较低的整体 mAP 相吻合。
+
+引用此类可视化案例时，源码审计揭示出两项必须显式标注的方法学边界：其一，\textbf{精选抽样倾向}：图集脚本的 \texttt{select\_\allowbreak{}queries} 逻辑优先抽取 Top-10 中至少含 1 个同身份正例的查询（上限 12 例），且缺少同查询“关闭文本”的成对对照图，故命中数不能代表全量平均分布，亦不能证明文本独立纠正了误排；其二，\textbf{MSVR310 过滤协议分歧}：正式训练与验证评估在 MSVR310 上按官方协议\textbf{排除同身份同场景（same PID \& same scene）}候选，而历史图集生成脚本统一采用了\textbf{排除同身份同摄像头（same PID \& same camera）}过滤规则。由于同一场景常包含多台摄像机，按同摄像头过滤会保留更多同场景易匹配正例，这正是本章坚持将 MSVR310 图件置于附录 B 并单列口径说明的直接原因。
+
+\subsection{文本作用的竞争解释与受控检验框架}\label{sec:4-4-3}
+
+综合前述理论分析与正负实验现象，当前阶段无法仅凭已有训练日志裁决分谱文本的真实因果效应，因为现有观察同时兼容四类竞争解释：（1）\textbf{有效配对属性增益假说}，即准确分谱描述在视觉压缩薄弱区实现了 $I(Y; T \mid Z) > 0$；（2）\textbf{额外适配器容量与泛语言先验假说}，即微调新增的 31 个语义参数或通用类别先验本身提供了微幅正则化波动；（3）\textbf{通用属性重叠与跨谱噪声干扰假说}，如 MSVR310 两次仅文本负例所提示的模板混叠退化；（4）\textbf{训练期塑形与检索期校正混杂假说}，即两开关并用导致 CMTF 与 IMSG 贡献不可分。
+
+为以零训练开销直接裁决前三类核心竞争解释，本研究设计了一套\textbf{同检查点三条件最小充分推理检验协议（验证块 B4）}。在完成远端源码提交绑定、最佳检查点严格全量键加载核验及缓存零泄漏审计后，于 RGBNT201 全量查询集与图库集上锁定同一语义检查点与评估器，仅对推理期文本通路施加三组配对干预：
+
+\begin{itemize}
+\item \textbf{\texttt{S-real}（正确配对文本）}：按式（4-4）为每条样本加载自身合规三谱文本特征，执行标准推理。
+\item \textbf{\texttt{S-off}（代码级真实旁路关闭）}：通过源码显式旁路彻底跳过文本融合与模态引导分支，仅保留纯视觉输出。\textbf{严禁以“输入零向量但仍流经带偏置适配器或归一化层”替代真实关闭}，以免残留常数偏置污染无文本基准。
+\item \textbf{\texttt{S-wrong}（预注册同谱异身份错配）}：维持完整推理通路不变，在唯一三谱样本键上冻结确定性置换映射，保持光谱一致并尽量保持同摄像头分层，但强制替换为\textbf{不同身份（$\text{PID}_{\text{swap}} \neq \text{PID}_{\text{orig}}$）}的文本特征，查询与图库共用同一映射表。
+\end{itemize}
+
+在该协议下，\texttt{S-real} 与 \texttt{S-off} 之差度量语义推理通路的总效应，\texttt{S-real} 与 \texttt{S-wrong} 之差则剥离“配对身份属性”与“适配器容量/泛语言先验”：唯有当 \texttt{S-real} 同时显著优于 \texttt{S-off} 与 \texttt{S-wrong} 时，方能证实配对分谱文本的独立判别价值；若 \texttt{S-wrong} 亦优于或持平于 \texttt{S-real}，则归因应转向容量或泛语言先验；若 \texttt{S-real} 劣于 \texttt{S-off}，则直接证伪推理期文本校正。为避免精选偏倚，协议要求报告全量查询按“纠正、退化、无变化”划分的成对统计，并采用按查询 PID 成组重采样估计固定图库下的不确定性区间。
+
+% SLOT-CH4-B4: 待统一补跑 P0 语义必要性三条件推理对照（B4：在严格核验无泄漏缓存与完整权重加载覆盖的 RGBNT201 同一语义检查点上，0 训练执行 3 次全量推理评估 S-real / S-off / S-wrong）后，在此插入“表 4-3 RGBNT201 同语义检查点三条件推理对照表”与逐查询纠正/退化配对统计分析，直接裁决竞争解释一至三并解锁 C07/C08 因果实证。
+
+进一步地，针对竞争解释四，推理干预 B4 本质上仅刻画已训练权重对检索期文本通路的依赖，无法反推训练期 CMTF 是否重塑了视觉骨干本身。若后续在 B4 正向前提下拟独立验证训练期融合增益，须启动\textbf{两路受控训练对照协议（验证块 B5）}：固定共享初始化摘要、视觉骨干、数据顺序与终点轮次，仅开关训练期 CMTF，而在最终测试阶段统一采用代码级真实关闭 IMSG（\texttt{S-off}）的纯视觉口径评估，必要时增设等容量非语义适配器对照以剥离参数增量。
+
+% SLOT-CH4-B5: 可选 P2 扩展位，仅在 B4 推理三条件对照验证正向且算力允许时执行训练期 CMTF 开关两路受控训练（测试期统一真实关闭 IMSG，必要时加等容量非语义适配器对照），完成后在此插入“表 4-4 训练期 CMTF 开关受控对比扩展表”与两阶段独立贡献拆解分析。
+
+\section{本章小结}\label{sec:4-5}
+
+本章围绕三谱目标重识别中的分谱语义引导问题（Q3），完成了理论边界界定、分阶段机制设计、实现审计与阶段实证探索，归纳如下三方面认识：
+
+\begin{enumerate}
+\item \textbf{理论前提与离线契约}：基于数据处理不等式，零泄漏文本满足 $I(Y; T \mid X) = 0$，其潜在增量依赖视觉压缩漏损条件下的 $I(Y; T \mid Z) > 0$；明确了“描述准确但缺乏身份区分力”“跨谱幻觉”与“观测零泄漏”三条约束，并确立了三谱 JSON、冻结 CLIP 预编码与按键 \texttt{.pt} 缓存的离线输入契约。
+\item \textbf{分阶段设计与审计边界}：形式化界定了 CMTF（训练期聚合后融合）与 IMSG（检索期聚合前校正）的设计职责与抽象接口，如实划清了已定位的调用链、开关及权重静态键与待复核内部实现之间的界线；同时依托 MSVR310 与 RGBNT201 原始日志确认了历史联合训练的存在，并严守“联合存在不等同于正交互”的归因边界。
+\item \textbf{阶段发现与受控验证接口}：三库训练期间最佳验证记录（RGBNT201 80.69\% / 84.2\%、RGBNT100 86.32\% / 96.6\%、MSVR310 45.54\% / 62.6\%）与跳键审计说明两阶段差值不可直接视为文本净收益；MSVR310 同批次对照同时揭示了仅文本负向反例（$-$2.7 pp 与 $-$4.8 pp mAP）与联合正向观察（+4.5 pp mAP），精选案例亦注明了抽样偏向与过滤口径差异；围绕四类竞争解释，本章与第 6.3.1 节规划了面向 MSVR310 仅视觉单臂、同权重三条件推理裁决（验证块 B4）与训练期两路受控训练（验证块 B5）的三个面向因果验证的对照协议。
+\end{enumerate}
+
+从研究交付链条看，第 3 章视觉读出对照与本章跨数据集 Top-$K$ 图集均产出了大量面向人工复查的离线多谱检索工件，分散的静态目录与命令行脚本难以高效支撑交互浏览、模型角色切换与缺件排查。据此，第 5 章将面向专业学位工程实践需求，系统设计与实现离线检索可视化系统并完成端到端回环验收。
+

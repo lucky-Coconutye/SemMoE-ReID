@@ -1,0 +1,42 @@
+%!TEX encoding = UTF-8 Unicode
+% 附录 B：跨数据集与视觉表征定性辅助材料及口径说明
+
+\chapter{跨数据集与视觉表征定性辅助材料及口径说明}\label{app:b}
+
+本附录集中收录正文第 3 章 3.4.3 节与第 4 章 4.4.2 节引用的三幅定性辅助图件（图 B-1 至图 B-3），并逐一明示其过滤口径、抽样边界与检查点核绑限制，以严格区隔于正文定量主表。
+
+\section{MSVR310 跨场景车辆查询精选 Top-10 定性案例}\label{sec:app-b-1}
+
+如图 B-1 所示，MSVR310 跨场景车辆查询 \texttt{000002}（关联联合配置运行 \texttt{Archive-MSVR-Joint}，双尺度 $[8,16]$ 视觉 MoE 与文本系数 $0.005$）采用三行分谱排版（依次为 RGB、NIR、TIR），前 10 位候选中命中 3 个同身份车辆样本，其余 7 个误排候选具有高度相似的车身轮廓、视角几何与热辐射分布。
+
+\textbf{单列于附录的强制口径说明}：MSVR310 正式训练与验证评估（正文表 4-1 与表 4-2）遵循官方跨场景协议，排除与查询\textbf{同身份且同场景（same PID \& same scene）}的图库样本；而历史可视化图集生成脚本统一执行\textbf{同身份同摄像头（same PID \& same camera）}过滤，且按顺序优先抽取 Top-10 至少含 1 个正例的查询。鉴于过滤口径差异与精选抽样倾向，本图单列于附录仅作跨场景误排外观示意，不得与表 4-2 定量结果直接混比。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/appB_1_msvr310_000002_top10.png}
+\caption{MSVR310 跨场景车辆查询 \texttt{000002} 精选 Top-10 跨模态检索定性案例}
+\label{fig:B-1}
+\hnuFigNote{三行依次对应 RGB、NIR 与 TIR 模态，蓝框为查询目标，绿框为同身份正例命中（3/10），红框为异身份误排项（7/10）。历史图集脚本采用同 PID 同 camera 排除，与 MSVR310 正式评估同 PID 同 scene 排除口径不同，单列于此严防混淆。}
+\end{figure}
+
+\section{RGBNT201 视觉特征 t-SNE 分布与 EigenCAM 显著性响应定性参考}\label{sec:app-b-2}
+
+为辅助直观理解三尺度视觉表征的嵌入分布与三谱局部激活差异，图 B-2 与图 B-3 分别展示历史归档留存的 RGBNT201 测试集 t-SNE 多视图聚类散点图（覆盖 30 个测试身份）与单样本（\texttt{000299}）跨模态 EigenCAM 显著性热图。
+
+在定性观察层面，图 B-2 显示多数测试身份在特征空间中形成了可辨识的紧凑簇，同时亦存在个别身份受跨视角或低照度外观突变影响而分裂为多个子簇的现象；图 B-3 则直观呈现了 RGB、NIR 与 TIR 三路图像在不同人体区域的激活重心差异。遵循本文证据边界原则，两幅图件对应的历史具体检查点哈希尚待与第 3 章主表逐一核绑，且 t-SNE 受超参与随机投影影响、EigenCAM 缺少反事实干预检验，故两图严格作为定性辅证收录于本附录，不替代受控定量消融。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/appB_2_tsne_multiview.png}
+\caption{RGBNT201 三尺度视觉特征 t-SNE 多视图聚类分布定性参考图}
+\label{fig:B-2}
+\hnuFigNote{覆盖 RGBNT201 全部 30 个测试身份，呈现紧凑簇与同类跨视角多簇分裂并存的特征分布形态；属定性辅证，对应历史权重核绑边界尚未闭合，不替代定量主表。}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/appB_3_eigencam_000299.png}
+\caption{RGBNT201 单样本（\texttt{000299}）跨模态 EigenCAM 显著性响应定性参考图}
+\label{fig:B-3}
+\hnuFigNote{对比同一行人样本在可见光（RGB）、近红外（NIR）与热红外（TIR）上的主成分特征响应区域；属单样本定性观察，无反事实干预验证，不作为因果归因证据。}
+\end{figure}
