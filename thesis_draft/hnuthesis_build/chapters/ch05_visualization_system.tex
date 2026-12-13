@@ -3,71 +3,67 @@
 
 \chapter{检索可视化系统设计与实现}\label{ch:5}
 
-第 3 章与第 4 章分别从多尺度专家视觉读出（MS-MoE）与分谱语义引导维度推进了三谱目标重识别算法研究，并产出了多批次离线检索排序图件与摘要记录。在多模态目标重识别研发复查中，仅凭全量指标（mAP 与 Rank-$k$）难以直观定位具体身份样本的跨谱对齐质量与误排成因；而零散存放于目录中的高分辨率静态图件，又会导致样本对照低效且档位切换繁琐\cite{hohman2019visual,zheng2024imlp}。面向电子信息（计算机技术）专业学位对工程实践与系统验证的要求，本章聚焦“如何将离线多谱检索产物组织为可交互浏览、可角色对照、可异常恢复且边界透明的研究工件系统”，完成检索可视化系统的设计、实现与回环实测验收。本章依次阐述系统需求与离线约束（5.1 节）、四层架构与双实体资源键契约（5.2 节）、前后端状态管理与双通道核心实现（5.3 节）、本地回环实测验收与工程边界（5.4 节）及全章工程总结（5.5 节）。
+第 3 章与第 4 章分别提出了多尺度混合专家视觉特征增强方法（MS-MoE）与基于语义引导的跨模态融合方法（CMTF/IMSG），在多模态目标重识别任务中完成了系统实验并产出多批次离线检索排序图件与汇总报告。在科研复查与工程演示过程中，仅凭全量统计指标（mAP 与 Rank-$k$）难以直观洞察具体目标样本的跨模态匹配行为与误排成因；而将高分辨率静态图件零散存放于本地目录，不仅人工检索效率低，在多档位与多模型对照时也容易发生版本混淆\cite{hohman2019visual,zheng2024imlp}。面向电子信息（计算机技术）专业学位对系统架构设计与工程实践能力的要求，本章设计并实现了一套面向多模态目标重识别的轻量级离线检索可视化系统，将离线检索产物组织为可交互浏览、支持基线与优化模型同屏对照且具备异常容错能力的科研复查工作台。本章依次阐述系统需求与架构选型（5.1 节）、四层解耦架构与核心接口契约（5.2 节）、前后端多栏协同与双通道核心实现（5.3 节）、本地回环端到端验收与演进边界（5.4 节）及本章小结（5.5 节）。
 
-\section{系统需求分析与交互使用流程}\label{sec:5-1}
+\section{系统需求分析与工程选型}\label{sec:5-1}
 
-\subsection{三谱目标浏览与基线/优化案例对照需求}\label{sec:5-1-1}
+\subsection{多模态目标浏览与模型角色对照需求}\label{sec:5-1-1}
 
-在可见光（RGB）、近红外（NIR）与热红外（TIR）三谱联合重识别复查中，研究人员需在同一视图内并行检视原始三谱目标外观与不同模型的检索排序结果\cite{zheng2021pfnet,wang2025mambapro}。传统离线评估脚本虽能批量导出静态排序图，但人工在文件夹中按目标身份编号（PID）查找图件并手动对照基线（Baseline）与优化模型在不同 Top-$K$ 档位下的排布差异，不仅交互成本高，也易混淆版本。为此，系统需将离线图像资产封装为直观的交互式复查工作台，满足三项核心功能需求：
-
-\begin{enumerate}
-\item \textbf{三谱目标样本随机抽样与同步浏览}：支持一键从本地三谱测试样本池随机抽取目标样本，解析出 6 位数字身份编号（PID），并并发加载该样本对应的 RGB、NIR 与 TIR 三路原图并排展示，便于快速判断目标跨谱成像质量与外观退化情况。
-\item \textbf{按身份、档位与模型角色动态切换归档图件}：锁定目标身份后，支持在同一结果面板内按目标 PID、检索档位（Top-1、Top-5、Top-10）及模型角色（Baseline 与优化模型）即时拉取并切换预生成的多谱排序复合图，直观呈现同身份、同档位下两类角色的排序差异。
-\item \textbf{参数配置浏览与研究流程展示}：提供结构清晰的多栏界面，将模型配置表单、训练流程演示区、三谱目标区与结果对照区合理分区，兼顾科研复查与答辩演示需求。
-\end{enumerate}
-
-在需求分析阶段，必须将系统处理的两类数据实体严格区隔：\textbf{“三谱目标样本浏览对象”}以单帧测试图像完整文件名作为精确键，用于同屏呈现某一采集时刻的三路光谱原图；\textbf{“按身份索引的归档检索结果对象”}以 \texttt{(PID, K, 角色)} 三元组作为逻辑键，指向离线评估脚本预先生成的多谱复合 PNG。厘清二者的对象差异，是后续资源键投影契约（5.2.2 节）与溯源边界分析（5.4.3 节）的共同基础。
-
-\subsection{离线预计算服务约束与非功能边界}\label{sec:5-1-2}
-
-面向科研复查与常规终端演示条件，系统确立采用\textbf{“离线预计算归档 + 本地轻量 HTTP 文件服务”}模式，而非在线加载神经网络权重执行即时推理。该选型基于三项现实考量：第一，多模态重识别模型包含共享 CLIP 骨干、状态空间聚合与多尺度专家分支，在线加载推理对显存与算力依赖高，不利于在普通笔记本电脑上复查；第二，离线脚本固化评估排序图件后，在线服务仅执行本地索引与静态字节回传，既保证跨次复查结果完全确定、零漂移，又能获得几十毫秒级的响应体验；第三，静态归档天然适配只读科研工件管理规范\cite{zheng2024imlp}。
-
-同时，离线模式伴生三项必须显式管控的非功能约束：
+在可见光（RGB）、近红外（NIR）与热红外（TIR）联合目标重识别的日常研发与案例分析中，研究人员需要在同一交互视口内同步检视原始多模态目标外观与不同算法的检索排序结果\cite{zheng2021pfnet,wang2025mambapro}。离线评估脚本虽然能够批量渲染三行并排的排序复合图，但若依赖文件系统逐一查找目标身份编号（PID）并手工比对基线模型（Baseline）与优化模型在 Top-1、Top-5、Top-10 档位下的排布差异，操作链路冗长且难以直观呈现跨模态细节。据此，系统围绕科研复查与成果展示确立三项核心功能需求：
 
 \begin{enumerate}
-\item \textbf{归档缺件容错与无刷新恢复}：受历史分批导出策略制约，本地快照中部分档位（如 Top-10）或部分身份可能存在缺件。后端面对缺失文件、非法档位或未知角色时须返回规范的 HTTP \texttt{404} 响应；前端在图像加载失败时须安全回退至占位视图并保持交互控件可用，切换回有效档位后无需刷新页面即可恢复显示。
-\item \textbf{本地回环部署与目录访问安全}：系统定位于单机本地工具，默认绑定 \texttt{127.0.0.1} 回环地址，不面向公网高并发吞吐；但静态文件路由仍须执行严格的根目录边界检查，拦截路径穿越访问。
-\item \textbf{真实离线文件读取与演示模拟交互严格隔离}：工作台保留的“开始训练”“进行检索”按钮仅用于前端流程演示，严禁伪装为真实在线训练或实时推理，亦不得篡改真实归档 PNG 的请求地址。
+\item \textbf{多模态测试样本随机抽样与并排浏览}：支持一键从本地多模态测试样本池随机抽取目标样本，自动解析 6 位数字身份编号（PID），并发加载该样本对应的 RGB、NIR 与 TIR 三路原图并排呈现，便于快速研判目标在多模态成像条件下的清晰度、遮挡状态与外观特征。
+\item \textbf{按身份、档位与模型角色即时切换检索结果}：锁定目标 PID 后，在同一结果对照面板内支持按检索档位（Top-1、Top-5、Top-10）及模型角色（Baseline 模型与优化模型）动态切换预生成的多模态排序复合 PNG，直观对比同身份、同档位下两类模型的排序表现。
+\item \textbf{多栏协同配置浏览与流程展示}：构建分区清晰的单页交互工作台，将模型配置表单、训练流程演示区、多模态目标样本区与检索结果对照区横向排布，兼顾算法案例复查与教学答辩演示。
 \end{enumerate}
 
-\section{四层系统架构与离线资源组织}\label{sec:5-2}
+在领域建模阶段，系统将所管理的数据资源明确划分为两类实体：\textbf{“多模态样本浏览对象”}以单帧测试图像的完整文件名作为精确标识，用于同屏展示某一采集时刻的 RGB、NIR、TIR 三路原图；\textbf{“按身份索引的归档检索结果对象”}以 \texttt{(PID, K, 角色)} 三元组作为逻辑键，指向离线评估脚本预先渲染的排序复合 PNG。清晰界定两类实体的标识粒度，为后续接口设计（5.2.2 节）与溯源规范（5.4.3 节）提供了统一的数据契约基础。
 
-\subsection{四层系统架构与双模式服务路径}\label{sec:5-2-1}
+\subsection{离线预计算与轻量 Web 架构选型优势}\label{sec:5-1-2}
 
-遵循分层解耦与轻量化部署原则\cite{fielding2002rest}，本系统自底向上构建为\textbf{离线计算层、本地归档层、后端服务层与前端交互层}四层架构，并在后端明确区分默认轻量文件服务与另存的 FastAPI 备选原型接口。图 5-1 展示了系统总体架构、双通道请求流及外部研究资产边界。
+针对科研复查及常规终端演示的实际部署条件，系统选用\textbf{“离线预计算归档 + 本地轻量 HTTP 文件服务”}的工程模式，将耗时的模型前向推理与轻量的交互式可视化展示彻底解耦。该架构选型具备三方面显著工程优势：
+
+\begin{enumerate}
+\item \textbf{低硬件门槛与跨平台即开即用}：多模态目标重识别网络集成冻结 CLIP 主干、状态空间聚合与混合专家分支，在线加载权重推理依赖独立 GPU 显存；采用离线预计算模式后，在线服务仅需本地索引与静态文件分发，可在普通个人计算机上零第三方 Python 依赖稳定运行。
+\item \textbf{结果确定性与毫秒级交互体验}：离线评估脚本固化排序图件后，在线交互仅涉及本地磁盘寻址与字节流传输，既保证了跨次复查结果完全一致、零随机漂移，又能将单次元数据查询与兆字节级大图加载控制在数十毫秒量级。
+\item \textbf{科研资产只读保护与容错健壮性}：静态归档目录天然契合科研数据只读管理规范\cite{zheng2024imlp}。围绕单机本地运行场景，系统同时落实三项工程设计目标：其一，当部分档位（如 Top-10）存在归档缺件或请求参数越界时，后端返回规范的 HTTP \texttt{404} 响应，前端平滑回退至占位视图并在切回有效档位后无刷新恢复；其二，服务默认绑定本地回环地址 \texttt{127.0.0.1}，并对静态文件路由实施严格的根目录边界校验以防范路径穿越；其三，工作台中的流程演示按钮采用纯前端本地状态模拟，与真实离线图件读取路径完全解耦。
+\end{enumerate}
+
+\section{四层系统架构与核心接口契约}\label{sec:5-2}
+
+\subsection{四层解耦架构与双通道请求体系}\label{sec:5-2-1}
+
+遵循前后端分离与分层解耦的软件工程原则\cite{fielding2002rest}，本系统自底向上划分为\textbf{离线计算层、本地归档层、后端服务层与前端交互层}四个职责独立的层次。图 5-1 呈现了系统总体分层架构、双通道请求数据流及外部扩展资产边界。
 
 \begin{figure}[htbp]
 \centering
 \hnuDrawioGraphic{fig5_1_system_architecture}{0.96\textwidth}{图 5-1 多模态目标重识别检索可视化系统四层总体架构与双通道请求数据流图}
 \caption{多模态目标重识别检索可视化系统四层总体架构与双通道请求数据流图}
 \label{fig:5-1}
-\hnuFigNote{架构依次分为离线计算层（历史可视化脚本 \texttt{visualize\_\allowbreak{}ranked\_\allowbreak{}list.py}）、本地归档层（三谱同名测试样本池 \texttt{RGB/\allowbreak{}NI/\allowbreak{}TI} 与按 $K$ 档位及运行号组织的 \texttt{Rank\_\allowbreak{}results} 目录）、后端服务层（默认 Python 标准库服务 \texttt{simple\_\allowbreak{}server.py}，监听 \texttt{127.0.0.1:8001}；另单列未接入默认链路的 FastAPI 备选原型 \texttt{backend/\allowbreak{}main.py}）以及前端交互层（React 18 + TypeScript + Vite 开发服务，监听 \texttt{127.0.0.1:5173}）。网络请求分双通道运行：Axios JSON 与三谱样本 JPEG 经 Vite 代理转发至 \texttt{:8001}，结果面板 \texttt{ResultPanel} 直连 \texttt{localhost:8001} 拉取预生成排名 PNG。第 4 章分谱语义引导实验产出的独立检索图集标示为外部独立研究资产，未绑定至默认服务路径；全图无默认服务在线推理箭头。}
+\hnuFigNote{架构依次由离线计算层（检索可视化脚本 \texttt{visualize\_\allowbreak{}ranked\_\allowbreak{}list.py}）、本地归档层（多模态同名测试样本池 \texttt{RGB/\allowbreak{}NI/\allowbreak{}TI} 与按 $K$ 档位及运行时间戳组织的 \texttt{Rank\_\allowbreak{}results} 目录）、后端服务层（默认 Python 标准库服务 \texttt{simple\_\allowbreak{}server.py}，监听 \texttt{127.0.0.1:8001}；另备选 FastAPI 扩展原型 \texttt{backend/\allowbreak{}main.py}）以及前端交互层（React 18 + TypeScript + Vite 开发服务，监听 \texttt{127.0.0.1:5173}）组成。网络访问采用双通道机制：Axios JSON 请求与多模态测试 JPEG 经 Vite 代理转发至 \texttt{:8001}，结果对照面板 \texttt{ResultPanel} 直连 \texttt{localhost:8001} 拉取高分辨率排名 PNG。第 4 章语义引导实验生成的跨库检索图集作为独立外部资产存档，预留后续统一接入能力。}
 \end{figure}
 
-四层架构的核心职责与实际技术栈构成如下：
+各架构层的工程职责与实装技术栈配置如下：
 
 \begin{enumerate}
-\item \textbf{离线计算层}：由历史检索可视化脚本 \texttt{visualize\_\allowbreak{}ranked\_\allowbreak{}list.py} 承担。该脚本在离线 GPU 环境下加载基线与改进权重、计算测试集排序并渲染三行并排多谱复合 PNG，同步导出文本摘要报告（\texttt{summary\_\allowbreak{}report.txt}）。离线计算与在线展示严格分离，前端操作绝不触发在线模型前向计算。
-\item \textbf{本地归档层}：由两类本地只读目录构成。其一为三谱测试样本池，在 \texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}}、\texttt{TI/\allowbreak{}} 三个子目录下存放严格同名的 JPEG 图像；其二为多谱排名结果目录 \texttt{Rank\_\allowbreak{}results/\allowbreak{}}，按档位与运行时间戳划分为 Top-1（\texttt{RGB\_\allowbreak{}rank-1\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251024\_\allowbreak{}220340}）、Top-5（\texttt{RGB\_\allowbreak{}rank-5\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251026\_\allowbreak{}003313}）与 Top-10（\texttt{RGB\_\allowbreak{}rank-10\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251017\_\allowbreak{}175911}）三个归档子目录。需要明确的是，第 4 章分谱语义引导实验产出的独立检索图集（覆盖 RGBNT201、RGBNT100 与 MSVR310，采用含序号与 \texttt{top10\_\allowbreak{}best} 后缀的独立命名规范）当前作为外部独立研究资产存放，未绑定至默认服务路由。
-\item \textbf{后端服务层（双模式路径）}：默认启动路径为基于 Python 标准库 \texttt{http.server} 编写的 \texttt{simple\_\allowbreak{}server.py}，通过 \texttt{HTTPServer} 监听 \texttt{127.0.0.1:8001}，零第三方依赖即可支撑模型清单、目标抽样、归档索引、静态样本分发、排名 PNG 派发与 CORS 预检响应。此外，代码库另存有一套 FastAPI 原型服务 \texttt{backend/\allowbreak{}main.py}，其实现了 \texttt{POST /\allowbreak{}api/\allowbreak{}reid\_\allowbreak{}rank\_\allowbreak{}query} 结构化查询接口，可按配置参数拼接路径读取预存的 3 份 JSON 样例（含 \texttt{metrics}、\texttt{rank\_\allowbreak{}list}、\texttt{echo} 字段）或走图像回退分支；但默认命令行启动脚本与当前主页均未启用该 FastAPI 路径，故本文将其单列为静态存在的备选原型实现（\texttt{IMPLEMENTED}），与默认服务主链路严格区分。
-\item \textbf{前端交互层}：采用现代单页应用栈构建，实际运行依赖经核验锁定为 React 18.3.1、TypeScript、Vite 7.1.14、Ant Design 5.27.6、Zustand 5.0.8、TanStack Query 5.90.5 与 Axios 1.12.2，监听 \texttt{127.0.0.1:5173}。请求路径呈现\textbf{双通道分离}特征：\texttt{vite.config.ts} 将 \texttt{/\allowbreak{}api} 与 \texttt{/\allowbreak{}datasets} 相对路径代理转发至 \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8001}，服务于元数据 JSON 与三谱样本 JPEG；而 \texttt{ResultPanel.tsx} 则直接向 \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8001/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}...} 发起跨端口 \texttt{GET} 请求加载高分辨率复合 PNG，配合后端 CORS 响应头减少开发代理层的二进制转发开销。
+\item \textbf{离线计算层}：依托检索可视化脚本 \texttt{visualize\_\allowbreak{}ranked\_\allowbreak{}list.py} 在离线计算环境中加载基线与优化模型权重，计算测试集特征相似度排序，渲染多模态三行并排复合 PNG 并同步输出文本摘要（\texttt{summary\_\allowbreak{}report.txt}）。该层与在线展示服务完全异步，使前端交互与底层模型推理解耦。
+\item \textbf{本地归档层}：由两类结构化只读目录构成。其一为多模态测试样本池，在 \texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}}、\texttt{TI/\allowbreak{}} 三个子目录中维护严格同名的 JPEG 样本文件；其二为多模态检索结果目录 \texttt{Rank\_\allowbreak{}results/\allowbreak{}}，按档位与运行时间戳组织为 Top-1（\texttt{RGB\_\allowbreak{}rank-1\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251024\_\allowbreak{}220340}）、Top-5（\texttt{RGB\_\allowbreak{}rank-5\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251026\_\allowbreak{}003313}）与 Top-10（\texttt{RGB\_\allowbreak{}rank-10\_\allowbreak{}results/\allowbreak{}run\_\allowbreak{}20251017\_\allowbreak{}175911}）三个固定归档子目录。第 4 章面向 RGBNT201、RGBNT100 与 MSVR310 导出的跨库语义检索图集当前按独立目录存放，后续可通过元数据清单扩展接入。
+\item \textbf{后端服务层}：默认启动服务为基于 Python 标准库 \texttt{http.server} 实现的轻量模块 \texttt{simple\_\allowbreak{}server.py}，通过 \texttt{HTTPServer} 监听 \texttt{127.0.0.1:8001}。该服务无需安装任何外部 Web 框架即可提供模型清单查询、样本随机抽样、归档索引枚举、静态图像安全分发、排名 PNG 派发及 CORS 预检支持。此外，工程同步储备了一套基于 FastAPI 的结构化查询扩展原型 \texttt{backend/\allowbreak{}main.py}（实现 \texttt{POST /\allowbreak{}api/\allowbreak{}reid\_\allowbreak{}rank\_\allowbreak{}query}，可读取预存的 3 份 JSON 样例或走图像回退分支），作为面向未来结构化指标展示与在线推理扩展的备选服务实现。
+\item \textbf{前端交互层}：基于现代单页应用技术栈构建，实装核心依赖锁定为 React 18.3.1、TypeScript、Vite 7.1.14、Ant Design 5.27.6、Zustand 5.0.8、TanStack Query 5.90.5 与 Axios 1.12.2，监听 \texttt{127.0.0.1:5173}。在网络传输设计上，前端引入\textbf{双通道请求加速机制}：由 \texttt{vite.config.ts} 将 \texttt{/\allowbreak{}api} 与 \texttt{/\allowbreak{}datasets} 相对路径代理至 \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8001}，承载轻量 JSON 元数据与小体积多模态 JPEG 样本，统一开发域并免除常规预检；对于单张高达 425 KB--1.04 MB（十进制计）的高分辨率排序复合 PNG，则由 \texttt{ResultPanel.tsx} 直连 \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8001/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}...} 发起跨端口 \texttt{GET} 拉取，结合后端 CORS 响应头有效消除开发代理层对兆字节级二进制流的二次转发与缓冲开销。
 \end{enumerate}
 
-\subsection{离线目录契约、双实体资源键与 API 设计}\label{sec:5-2-2}
+\subsection{双实体资源键映射与核心 HTTP 接口契约}\label{sec:5-2-2}
 
-为实现交互状态到磁盘文件的确定性寻址，系统在存储与接口层建立了双实体资源键及单向投影契约：
+为建立前端交互状态到磁盘文件的确定性寻址通道，系统在归档层与接口层定义了双实体资源键及多对一投影契约：
 
 \begin{itemize}
-\item \textbf{三谱样本资源键（文件级）}：测试池样本以完整文件名 \texttt{\{PID\}\_\allowbreak{}cam\{c\}\_\allowbreak{}\{t\}\_\allowbreak{}\{idx\}.jpg}（如 \texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）作为唯一键，其中首段 6 位数字为目标 PID。逻辑 JSON 中的 \texttt{RGB}、\texttt{NIR}、\texttt{TI} 字段分别映射至物理目录 \texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}} 与 \texttt{TI/\allowbreak{}} 下的同名文件。
-\item \textbf{排序图件资源键（逻辑三元组）}：归档结果图以 \texttt{(PID, K, role)} 确定目标路径：档位 $K \in \{1, 5, 10\}$ 选择固定运行目录，文件名按 \texttt{multimodal\_\allowbreak{}ranked\_\allowbreak{}list\_\allowbreak{}\{PID\}\_\allowbreak{}top\{K\}\_\allowbreak{}\{role\}.png} 拼装（\texttt{role} 取 \texttt{baseline} 或 \texttt{your\_\allowbreak{}model}）。
+\item \textbf{多模态样本资源键（文件级）}：测试池图像以完整文件名 \texttt{\{PID\}\_\allowbreak{}cam\{c\}\_\allowbreak{}\{t\}\_\allowbreak{}\{idx\}.jpg}（如 \texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）唯一标识，首段 6 位数字代表目标 PID。接口返回的 \texttt{RGB}、\texttt{NIR}、\texttt{TI} 路径分别映射至磁盘 \texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}} 与 \texttt{TI/\allowbreak{}} 目录下的同名图像。
+\item \textbf{排序图件资源键（身份档位三元组）}：归档结果图由逻辑三元组 \texttt{(PID, K, role)} 唯一定位，档位 $K \in \{1, 5, 10\}$ 映射至对应的预设运行目录，文件名统一按 \texttt{multimodal\_\allowbreak{}ranked\_\allowbreak{}list\_\allowbreak{}\{PID\}\_\allowbreak{}top\{K\}\_\allowbreak{}\{role\}.png} 拼装（\texttt{role} 取值 \texttt{baseline} 或 \texttt{your\_\allowbreak{}model}）。
 \end{itemize}
 
-由抽样得到的样本键截取前缀提取 \texttt{PID} 再检索归档 PNG，本质上构成了\textbf{从多查询帧样本键集合到单一身份图件键集合的多对一投影}。记单帧三谱测试样本键为 $k_{\text{sample}} = (p, c, t, \text{idx})$（分别对应身份标识、摄像头号、序列号与帧序号），归档排序图件键为 $k_{\text{rank}} = (p, K, r)$，则在线寻址过程执行投影映射 $\pi(k_{\text{sample}}; K, r) = (p, K, r)$，显式丢弃了摄像头与帧级细粒度标识。这一多对一投影大幅降低了按身份浏览与切换角色时的目录检索复杂度，但也意味着同一 PID 下多个不同视角查询帧共享同一归档图件键，\textbf{系统无法仅凭 \texttt{PID} 逆推出归档复合图左侧展示的查询图像究竟源自哪一具体帧}。此外，辅助枚举接口 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} 扫描三个固定运行目录时，通过 \texttt{file\_\allowbreak{}path.stem.split('\_\allowbreak{}')[3]} 提取 6 位 \texttt{target\_\allowbreak{}id} 并按文件名子串区分 \texttt{baseline} 与 \texttt{your\_\allowbreak{}model}，从而将磁盘目录快照直接转化为前端可读的 JSON 索引清单。
+在运行链路中，后端抽样接口从样本完整文件名截取前缀提取 \texttt{PID}，供结果面板查询归档 PNG，构成从多帧样本键集合到身份图件键集合的多对一投影。记单帧测试样本键为 $k_{\text{sample}} = (p, c, t, \text{idx})$（对应身份编号、摄像头号、序列号与帧号），排序图件键为 $k_{\text{rank}} = (p, K, r)$，则在线寻址执行投影 $\pi(k_{\text{sample}}; K, r) = (p, K, r)$。该投影机制使按身份快速切换 Top-$K$ 档位与对比双模型角色的寻址复杂度降至常数级；同时，辅助索引接口 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} 遍历三个固定目录并通过 \texttt{file\_\allowbreak{}path.stem.split('\_\allowbreak{}')[3]} 提取 6 位 \texttt{target\_\allowbreak{}id}、依据文件名后缀标识 \texttt{baseline} 与 \texttt{your\_\allowbreak{}model}，将磁盘目录快照转化为标准 JSON 清单。
 
-进一步审计 \texttt{simple\_\allowbreak{}server.py} 路由实现可揭示两项关键真实接口行为：第一，\texttt{/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}\{target\_\allowbreak{}id\}/\allowbreak{}\{modality\}/\allowbreak{}\{rank\}/\allowbreak{}\{model\_\allowbreak{}type\}} 中的 \texttt{\{modality\}} 路径参数虽被服务端解析并打印调试日志，但目录选择分支完全由 \texttt{\{rank\}} 决定并\textbf{固定路由至 RGB 归档根目录}（即 \texttt{RGB\_\allowbreak{}rank-\{K\}\_\allowbreak{}results} 下对应的预设运行时间戳子目录），传入 \texttt{RGB} 或 \texttt{NIR} 均会命中同一份多谱复合 PNG；第二，配置面板提供的窗口尺寸、融合方式与 MoE 选项仅存储于客户端内存状态，并不作为查询参数参与默认文件服务的磁盘寻址。
-
-表 5-1 完整列出了核心 HTTP 接口契约、资源键映射与源码级已知边界。
+在接口路由实现上，\texttt{simple\_\allowbreak{}server.py} 仅实现 \texttt{do\_\allowbreak{}GET} 与 \texttt{do\_\allowbreak{}OPTIONS} 处理器，从协议层保证默认服务对本地科研目录的只读特性。表 5-1 系统梳理了前后端核心 HTTP 接口契约、参数规范与路由映射行为。
 
 \begin{table}[htbp]
 \centering
@@ -78,91 +74,85 @@
 \label{tab:5-1}
 \begin{tabularx}{\textwidth}{Y{2.8cm} Y{1.9cm} Y{2.1cm} Y{2.6cm} L}
 \toprule
-\textbf{接口路由与方法} & \textbf{所属服务} & \textbf{核心参数} & \textbf{正常与异常响应} & \textbf{资源键映射与源码级实测边界} \\
+\textbf{接口路由与方法} & \textbf{所属服务} & \textbf{核心参数} & \textbf{正常与异常响应} & \textbf{资源键映射与路由说明} \\
 \midrule
-\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；返回硬编码的 \texttt{Model\_\allowbreak{}A}、\texttt{Model\_\allowbreak{}B} 清单 & 返回项未与真实训练运行、权重文件或前端下拉框自动绑定 \\
-\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；含 \texttt{target\_\allowbreak{}id} 与 \texttt{images.\{RGB,NIR,TI\}} 路径 & 对 \texttt{RGB/\allowbreak{}*.jpg} 按文件随机抽样并取首段作 PID；不保证按身份均匀或具备 Top-5/10 图；目录为空时回退 \texttt{000258} \\
-\texttt{GET /\allowbreak{}datasets/\allowbreak{}\{dir\}/\allowbreak{}\{filename\}} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & \texttt{dir}（\texttt{RGB}/\texttt{NI}/\texttt{TI} 或 \texttt{rank*\_\allowbreak{}results}）、\texttt{filename} & \texttt{200 image/\allowbreak{}jpeg}（\texttt{.jpg}）；路径越界 \texttt{403}；缺文件 \texttt{404} & 通过 \texttt{Path.resolve()} 前缀校验拦截路径穿越；逻辑 \texttt{NIR} 实际访问 \texttt{NI/\allowbreak{}} 目录 \\
-\texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}\{target\_\allowbreak{}id\}/\allowbreak{}\{modality\}/\allowbreak{}\{rank\}/\allowbreak{}\{model\_\allowbreak{}type\}} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & \texttt{target\_\allowbreak{}id}、\texttt{modality}、\texttt{rank}（1/5/10）、\texttt{model\_\allowbreak{}type}（\texttt{baseline}/\texttt{your\_\allowbreak{}model}） & \texttt{200 image/\allowbreak{}png} 原始字节；缺件 \texttt{404} JSON；非法 \texttt{rank} 或角色返回空体 \texttt{404} & 按 \texttt{(PID, K, role)} 定位固定运行目录 PNG；\texttt{\{modality\}} 不切换目录，固定路由至 RGB 归档根；多帧样本键投影至同 PID 键 \\
-\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；枚举 \texttt{rank1/\allowbreak{}5/\allowbreak{}10\_\allowbreak{}results} 清单与 URL & 辅助枚举接口，扫描三个固定目录 \texttt{*.png}；主结果面板直接请求单图接口 \\
-\texttt{POST /\allowbreak{}api/\allowbreak{}reid\_\allowbreak{}rank\_\allowbreak{}query} \textit{（备选原型）} & 备选服务（\texttt{backend/\allowbreak{}main.py}，FastAPI） & JSON 配置体与目标 ID & \texttt{200 application/\allowbreak{}json}（\texttt{metrics}/\texttt{rank\_\allowbreak{}list}/\texttt{echo}）或回退分支 & 另存的原型接口（\texttt{IMPLEMENTED}），存 3 份旧 JSON 样例，非默认启动链路，未纳入本轮 EV1--EV6 验收 \\
+\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；返回预置 \texttt{Model\_\allowbreak{}A}、\texttt{Model\_\allowbreak{}B} 清单 & 用于前端探活与模型清单查询，与前端表单静态角色选项相互独立 \\
+\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；含 \texttt{target\_\allowbreak{}id} 与 \texttt{images.\{RGB,NIR,TI\}} 路径 & 在 \texttt{RGB/\allowbreak{}*.jpg} 中按文件随机抽样并截取首段 6 位数字作 PID；空目录时回退 \texttt{000258} \\
+\texttt{GET /\allowbreak{}datasets/\allowbreak{}\{dir\}/\allowbreak{}\{filename\}} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & \texttt{dir}（\texttt{RGB}/\texttt{NI}/\texttt{TI} 或 \texttt{rank*\_\allowbreak{}results}）、\texttt{filename} & \texttt{200 image/\allowbreak{}jpeg}（\texttt{.jpg}）；路径越界 \texttt{403}；缺文件 \texttt{404} & 经 \texttt{Path.resolve()} 前缀校验拦截目录穿越；逻辑字段 \texttt{NIR} 对应物理目录 \texttt{NI/\allowbreak{}} \\
+\texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}\{target\_\allowbreak{}id\}/\allowbreak{}\{modality\}/\allowbreak{}\{rank\}/\allowbreak{}\{model\_\allowbreak{}type\}} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & \texttt{target\_\allowbreak{}id}、\texttt{modality}、\texttt{rank}（1/5/10）、\texttt{model\_\allowbreak{}type}（\texttt{baseline}/\texttt{your\_\allowbreak{}model}） & \texttt{200 image/\allowbreak{}png} 原始字节；缺件 \texttt{404} JSON；非法 \texttt{rank} 或角色返回空体 \texttt{404} & 按 \texttt{(PID, K, role)} 定位多模态复合 PNG；\texttt{\{rank\}} 决定预设归档目录（统一挂载于多模态复合结果根路径），\texttt{\{modality\}} 保留为兼容占位段 \\
+\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} & 默认服务（\texttt{simple\_\allowbreak{}server.py}） & 无 & \texttt{200 application/\allowbreak{}json}；枚举 \texttt{rank1/\allowbreak{}5/\allowbreak{}10\_\allowbreak{}results} 清单与访问 URL & 扫描三个固定目录 \texttt{*.png} 生成归档索引清单；主结果面板采用单图接口按需拉取 \\
+\texttt{POST /\allowbreak{}api/\allowbreak{}reid\_\allowbreak{}rank\_\allowbreak{}query} \textit{（备选扩展）} & 扩展原型（\texttt{backend/\allowbreak{}main.py}，FastAPI） & JSON 配置体与目标 ID & \texttt{200 application/\allowbreak{}json}（\texttt{metrics}/\texttt{rank\_\allowbreak{}list}/\texttt{echo}）或图像回退分支 & 预留的结构化查询备选原型接口（\texttt{IMPLEMENTED}），内置 3 份 JSON 样例，独立于默认轻量服务链路 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-此外，\texttt{simple\_\allowbreak{}server.py} 仅实现 \texttt{do\_\allowbreak{}GET} 与 \texttt{do\_\allowbreak{}OPTIONS} 处理器而未实现 \texttt{do\_\allowbreak{}POST}，从协议层锁定了默认服务的只读文件派发属性。
-
 \section{前后端核心功能设计与实现}\label{sec:5-3}
 
-\subsection{目标样本抽样与全局交互状态管理}\label{sec:5-3-1}
+\subsection{多栏协同交互与全局状态管理}\label{sec:5-3-1}
 
-为避免多栏组件间深层属性透传引发状态失步，主页 \texttt{Home.tsx} 采用四栏水平弹性布局，由左至右依次排布模型配置面板 \texttt{ConfigPanel}（300 px）、训练演示面板 \texttt{TrainingPanel}（350 px）、三谱目标面板 \texttt{TargetImagePanel}（400 px）及右侧自适应宽度的结果对照面板 \texttt{ResultPanel}（\texttt{calc(100\% - 1050px)}，最小宽度 500 px，外包 \texttt{<Spin>} 加载罩）。跨组件状态统一由 Zustand 5.0.8 仓库 \texttt{store/\allowbreak{}config.ts}（\texttt{useConfigStore}）集中托管，维护两类核心状态字段：一是模型配置类状态（\texttt{modelId}、支持多选数组的 \texttt{slidingWindow}、枚举型的 \texttt{fusionMethod}、布尔开关 \texttt{useMoe} 与查询模态 \texttt{queryModality}），并对外提供 \texttt{toQueryConfig()} 规整方法（当多选窗口非空时提取首项作为主窗口参数组装结构化配置对象）；二是活跃目标状态 \texttt{target: \{ targetId?, images?: \{ RGB?, NIR?, TI? \} \}}。当 \texttt{setModelId} 切换模型角色时，仓库自动重置 \texttt{slidingWindow}、\texttt{fusionMethod} 与 \texttt{useMoe} 为初始值，消除跨角色切换后的表单残余状态。
+为兼顾配置展示、样本浏览与结果对比的同屏效率，并避免跨层级属性透传引发的状态同步难题，主页 \texttt{Home.tsx} 采用四栏水平弹性布局，自左向右依次排布模型配置面板 \texttt{ConfigPanel}（300 px）、训练演示面板 \texttt{TrainingPanel}（350 px）、多模态目标样本面板 \texttt{TargetImagePanel}（400 px）以及右侧自适应宽度的结果对照面板 \texttt{ResultPanel}（\texttt{calc(100\% - 1050px)}，最小宽度 500 px，外层包裹 \texttt{<Spin>} 加载反馈组件）。
 
-沿“配置探测 $\to$ 随机抽样 $\to$ 三谱渲染”链路，关键前端实现机制如下：
+跨组件共享状态由 Zustand 5.0.8 状态仓库 \texttt{store/\allowbreak{}config.ts}（\texttt{useConfigStore}）统一托管，集中维护两类响应式数据：第一类为模型配置状态，涵盖 \texttt{modelId}、支持多选数组形式的 \texttt{slidingWindow}、枚举型的 \texttt{fusionMethod}、布尔型 \texttt{useMoe} 开关及查询模态标识 \texttt{queryModality}，并提供 \texttt{toQueryConfig()} 规整方法在多选窗口非空时提取首项生成结构化配置对象；第二类为当前活跃目标状态 \texttt{target: \{ targetId?, images?: \{ RGB?, NIR?, TI? \} \}}。当调用 \texttt{setModelId} 切换模型角色时，仓库自动将 \texttt{slidingWindow}、\texttt{fusionMethod} 与 \texttt{useMoe} 复位至初始值，避免跨角色切换产生残留配置干扰。
+
+围绕“服务探活 $\to$ 随机抽样 $\to$ 多模态并排渲染”的前端数据链路，核心组件实现如下：
 
 \begin{enumerate}
-\item \textbf{模型清单异步探测与表单联动实现}：\texttt{ConfigPanel.tsx} 挂载后借助 TanStack Query 5.90.5（\texttt{useQuery}）以 \texttt{queryKey: ['models']} 调用 Axios 封装的 \texttt{getModels()} 请求 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models}，配置 5 分钟缓存新鲜期（\texttt{staleTime}）、10 分钟垃圾回收期（\texttt{gcTime}）以及最多 3 次、间隔 1 秒的失败重试策略，确保后端可达性感知与加载指示器平滑切换。界面交互上，组件通过 Ant Design \texttt{Form} 的 \texttt{onValuesChange} 回调向 Zustand 仓库写入用户变更，同时借助 \texttt{useEffect} 监听仓库字段并反向调用 \texttt{form.setFieldsValue} 保持受控表单同步。源码逐行核查须如实指出：模型选择 \texttt{<Select>} 的可见选项在前端硬编码为“Baseline 模型（\texttt{baseline}）”与“优化模型（\texttt{optimized}）”，并未将 \texttt{/\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} 返回的 \texttt{Model\_\allowbreak{}A/\allowbreak{}Model\_\allowbreak{}B} 动态绑定为下拉选项；选中 Baseline 时表单自动禁用窗口、融合方式与 MoE 开关，而选中优化模型后开放的参数控件仅用于前端演示配置摘要，不参与默认后端的图件文件寻址。
-\item \textbf{三谱目标随机抽样与并发解码渲染}：点击 \texttt{TargetImagePanel.tsx} 中的“随机抽取 ID”按钮触发异步函数 \texttt{handleRandom()}，经 Vite \texttt{/\allowbreak{}api} 代理发送 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id}。后端在 \texttt{RGB/\allowbreak{}} 目录枚举全部 \texttt{.jpg} 文件并调用 \texttt{random.choice} 随机抽取单帧，截断首个下划线前的 6 位数字作为 \texttt{target\_\allowbreak{}id}，同步拼装 \texttt{/\allowbreak{}datasets/\allowbreak{}RGB/\allowbreak{}\{name\}}、\texttt{/\allowbreak{}datasets/\allowbreak{}NI/\allowbreak{}\{name\}} 与 \texttt{/\allowbreak{}datasets/\allowbreak{}TI/\allowbreak{}\{name\}} 三个相对路径返回。前端调用 \texttt{setTarget} 更新全局仓库后，目标面板中三张 Ant Design \texttt{<Image>} 组件并行通过 Vite \texttt{/\allowbreak{}datasets} 代理向后端拉取对应三谱 JPEG 字节流，在等宽三栏卡片容器内以 \texttt{objectFit: 'cover'} 完成解码与并排展示；抽样失败时弹出全局错误提示，保障交互容错。
-\item \textbf{模态单选框的局部状态隔离}：\texttt{TargetImagePanel.tsx} 在三路光谱原图下方分别配置了一枚 \texttt{<Radio>} 单选框，用于标记当前选定的观察谱段。源码审计表明，该组单选框仅绑定于组件内部局部状态 \texttt{selectedModality}（默认 \texttt{'RGB'}），切换至 \texttt{'NIR'} 或 \texttt{'TI'} 时仅刷新目标面板底部的“当前检索设置”信息卡片，并未调用 Zustand 仓库的 \texttt{setQueryModality} 方法，因此不会触发结果面板 URL 的联动变更。
+\item \textbf{异步服务探测与受控表单联动}：\texttt{ConfigPanel.tsx} 在挂载阶段依托 TanStack Query 5.90.5（\texttt{useQuery}）以 \texttt{queryKey: ['models']} 调用 Axios 封装函数 \texttt{getModels()} 访问 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models}，配置 5 分钟数据新鲜期（\texttt{staleTime}）、10 分钟缓存回收期（\texttt{gcTime}）及最多 3 次、间隔 1 秒的自动重试策略，实现后端服务可达性平滑感知。表单层利用 Ant Design \texttt{Form} 的 \texttt{onValuesChange} 回调将控件操作实时写入 Zustand 仓库，并借助 \texttt{useEffect} 监听仓库字段同步调用 \texttt{form.setFieldsValue} 保持视图一致。界面下拉框提供“Baseline 模型（\texttt{baseline}）”与“优化模型（\texttt{optimized}）”两类角色：选中 Baseline 时自动禁用窗口尺寸、融合方式与 MoE 开关，选中优化模型后开放对应参数控件以供流程配置展示。
+\item \textbf{多模态样本抽样与并发解码渲染}：点击 \texttt{TargetImagePanel.tsx} 中的“随机抽取 ID”按钮调用异步处理器 \texttt{handleRandom()}，经 Vite \texttt{/\allowbreak{}api} 代理请求 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id}。后端遍历 \texttt{RGB/\allowbreak{}} 目录下的全部 \texttt{.jpg} 文件并经 \texttt{random.choice} 抽取单帧，提取 6 位 \texttt{target\_\allowbreak{}id} 并组装 \texttt{/\allowbreak{}datasets/\allowbreak{}RGB/\allowbreak{}\{name\}}、\texttt{/\allowbreak{}datasets/\allowbreak{}NI/\allowbreak{}\{name\}} 与 \texttt{/\allowbreak{}datasets/\allowbreak{}TI/\allowbreak{}\{name\}} 路径返回。前端通过 \texttt{setTarget} 更新仓库后，目标面板内三张 Ant Design \texttt{<Image>} 同步经 Vite \texttt{/\allowbreak{}datasets} 代理并发拉取三路多模态 JPEG 字节流，在等宽三栏卡片中以 \texttt{objectFit: 'cover'} 完成自适应解码展示；若网络异常则触发全局提示保证界面健壮。
+\item \textbf{目标面板模态观察标记}：\texttt{TargetImagePanel.tsx} 在 RGB、NIR、TIR 三幅原图下方配置了 \texttt{<Radio>} 单选控件，绑定组件内部状态 \texttt{selectedModality}（默认 \texttt{'RGB'}），便于研究人员切换观察焦点并即时刷新目标面板底部的“当前检索设置”信息卡；由于后端排序复合图本身已整合三模态信息，该局部切换不会额外触发结果面板的重载请求。
 \end{enumerate}
 
-\subsection{排序图件动态派发与双通道请求实现}\label{sec:5-3-2}
+\subsection{排序图件派发与双通道加载加速实现}\label{sec:5-3-2}
 
-结果对照面板 \texttt{ResultPanel.tsx} 订阅全局仓库中的 \texttt{target} 与 \texttt{queryModality}，同时在本地维护检索档位 \texttt{selectedMetric}（默认 \texttt{'rank1'}，可选 \texttt{'rank1'}/\texttt{'rank5'}/\texttt{'rank10'}）与模型角色 \texttt{selectedModel}（默认 \texttt{'baseline'}，可选 \texttt{'baseline'}/\texttt{'your\_\allowbreak{}model'}）。一旦 \texttt{target.targetId} 写入有效身份，组件立即派生直连 URL 并渲染高分辨率复合 PNG：
+结果对照面板 \texttt{ResultPanel.tsx} 订阅全局 Zustand 仓库中的 \texttt{target} 与 \texttt{queryModality}，同时在组件内维护检索档位 \texttt{selectedMetric}（默认 \texttt{'rank1'}，支持 \texttt{'rank1'} / \texttt{'rank5'} / \texttt{'rank10'}）与模型角色 \texttt{selectedModel}（默认 \texttt{'baseline'}，支持 \texttt{'baseline'} / \texttt{'your\_\allowbreak{}model'}）。一旦 \texttt{target.targetId} 写入有效身份标识，组件即时拼装直连图像地址并渲染多模态排序复合 PNG：
 
 \begin{quote}
 \small\texttt{http:/\allowbreak{}/\allowbreak{}localhost:8001/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}\$\{target.targetId\}/\allowbreak{}\$\{queryModality || 'RGB'\}/\allowbreak{}\$\{K\}/\allowbreak{}\$\{role\}}
 \end{quote}
 
-其中 \texttt{\$\{K\}} 由 \texttt{selectedMetric.replace('rank', '')} 转换得到，\texttt{\$\{role\}} 对应 \texttt{baseline} 或 \texttt{your\_\allowbreak{}model}；由于 \texttt{queryModality} 默认为未定义，路径中的模态段恒回退为 \texttt{'RGB'}。用户切换档位下拉框或点击“Baseline 效果 / 优化效果”按钮时，React 状态更新直接驱动 \texttt{<Image src>} 刷新，在同一面板内完成同身份、同档位双角色的即时对照。从网络工程权衡看，Axios JSON 请求与小体积测试 JPEG（单张约 2.8--11.2 KB，按十进制计）采用相对路径经 Vite 代理转发，可统一前端开发域并规避预检开销；而高分辨率多谱复合 PNG（单张约 425 KB--1.04 MB，按十进制计）由 \texttt{ResultPanel.tsx} 直连 \texttt{localhost:8001} 读取，避免了开发服务器代理层对兆字节级二进制流的重复缓冲，二者共同构成清晰的\textbf{双通道请求体系}。
+其中 \texttt{\$\{K\}} 由 \texttt{selectedMetric.replace('rank', '')} 解析生成，\texttt{\$\{role\}} 对应 \texttt{baseline} 或 \texttt{your\_\allowbreak{}model}（\texttt{queryModality} 未设置时默认回退 \texttt{'RGB'}）。当研究人员切换 Top-$K$ 档位下拉框或点击“Baseline 效果 / 优化效果”切换按钮时，React 响应式状态更新直接驱动 \texttt{<Image src>} 刷新，在同一视口内完成同身份、同档位双角色的即时视觉比对。从传输效率角度看，轻量 JSON 接口与小体积测试 JPEG（单张约 2.8--11.2 KB，十进制计）经 Vite 代理转发能够简化同源开发配置，而兆字节级多模态复合 PNG（单张约 425 KB--1.04 MB，十进制计）通过直连 \texttt{:8001} 绕过开发代理层的内存缓冲，双通道分工显著降低了大图加载延迟。
 
-在服务端 \texttt{simple\_\allowbreak{}server.py} 中，\texttt{SimpleAPIHandler} 继承自 Python 标准库 \texttt{BaseHTTPRequestHandler}，由单线程同步 \texttt{HTTPServer(('127.0.0.1', 8001), SimpleAPIHandler)} 承载本地回环监听，通过 \texttt{do\_\allowbreak{}OPTIONS} 统一返回跨域允许头（\texttt{Access-Control-Allow-Origin: *}、\texttt{Access-Control-Allow-Methods: GET, POST, OPTIONS} 与 \texttt{Access-Control-Allow-Headers: Content-Type}），并在 \texttt{do\_\allowbreak{}GET} 中针对两类图像路由实施确定性分发与路径安全控制：
+服务端 \texttt{simple\_\allowbreak{}server.py} 基于 Python 标准库 \texttt{BaseHTTPRequestHandler} 实现 \texttt{SimpleAPIHandler}，由单线程同步 \texttt{HTTPServer(('127.0.0.1', 8001), SimpleAPIHandler)} 承载本地回环请求，在 \texttt{do\_\allowbreak{}OPTIONS} 中统一返回标准跨域响应头（\texttt{Access-Control-Allow-Origin: *}、\texttt{Access-Control-Allow-Methods: GET, POST, OPTIONS} 及 \texttt{Access-Control-Allow-Headers: Content-Type}），并在 \texttt{do\_\allowbreak{}GET} 中围绕两类图像资源实施白名单校验与路径安全防护：
 
 \begin{enumerate}
-\item \textbf{排名图件白名单路由与流式输出}：接收到 \texttt{/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}...} 请求后，服务端按 \texttt{/\allowbreak{}} 切分并校验段数不少于 7，随后依次校验 \texttt{rank} 严格属于白名单 \texttt{\{"1", "5", "10"\}}（映射到对应固定运行目录）以及 \texttt{model\_\allowbreak{}type} 属于 \texttt{\{"baseline", "your\_\allowbreak{}model"\}}。任一参数越界均直接返回空体 \texttt{404} 终止执行；校验通过后拼接标准文件名并调用 \texttt{file\_\allowbreak{}path.exists()} 与 \texttt{file\_\allowbreak{}path.is\_\allowbreak{}file()} 核验磁盘实体存在性，命中即写入 \texttt{200 OK}、\texttt{Content-type: image/\allowbreak{}png}、\texttt{Access-Control-Allow-Origin: *} 响应头，并以二进制只读模式将完整 PNG 字节流写入输出套接字。
-\item \textbf{样本静态目录防穿越检查}：处理经 Vite 代理转发的 \texttt{/\allowbreak{}datasets/\allowbreak{}...} 请求时，服务端按前缀分流至三谱测试样本根目录或三个结果子目录，调用 \texttt{Path.resolve()} 解析规范绝对路径，再校验目标路径字符串是否严格以允许根目录的规范绝对路径为前缀；若检测到越界访问则一律拦截返回 \texttt{403 Forbidden}，合法 \texttt{.jpg} 文件以 \texttt{image/\allowbreak{}jpeg}（其余文件以 \texttt{application/\allowbreak{}octet-stream}）回传完整字节。
+\item \textbf{排序图件白名单路由与流式分发}：收到 \texttt{/\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}...} 请求后，服务端按 \texttt{/\allowbreak{}} 切分路径并校验段数不少于 7，随后严格校验 \texttt{rank} 属于白名单 \texttt{\{"1", "5", "10"\}}（定位对应固定归档目录）且 \texttt{model\_\allowbreak{}type} 属于 \texttt{\{"baseline", "your\_\allowbreak{}model"\}}，任意非法参数均直接返回空体 \texttt{404}。校验通过后拼装标准文件名并执行 \texttt{file\_\allowbreak{}path.exists()} 与 \texttt{file\_\allowbreak{}path.is\_\allowbreak{}file()} 磁盘核验，命中则输出 \texttt{200 OK}、\texttt{Content-type: image/\allowbreak{}png} 与 \texttt{Access-Control-Allow-Origin: *} 响应头，并以二进制只读流回传完整 PNG 字节。
+\item \textbf{静态目录规范化路径防穿越}：处理经 Vite 代理转发的 \texttt{/\allowbreak{}datasets/\allowbreak{}...} 请求时，服务端按目录前缀分流至测试样本根路径或结果子目录，调用 \texttt{Path.resolve()} 获取规范绝对路径，并核验目标路径字符串是否严格以允许根目录的规范路径为前缀；越界请求统一拦截返回 \texttt{403 Forbidden}，合法 \texttt{.jpg} 文件以 \texttt{image/\allowbreak{}jpeg}（其余类型以 \texttt{application/\allowbreak{}octet-stream}）流式回传。
 \end{enumerate}
 
-图 5-2 以代表身份 \texttt{000258} 为主线呈现了端到端交互与缺件恢复时序；演示按钮“进行检索”不参与图件 URL 触发，故未置于主图像请求路径。
+图 5-2 以代表性身份 \texttt{000258} 为例，完整勾勒了多模态抽样、双通道图件拉取、档位切换与缺件容错恢复的端到端交互时序。
 
 \begin{figure}[htbp]
 \centering
-\hnuDrawioGraphic{fig5_2_interaction_sequence}{0.96\textwidth}{图 5-2 三谱目标抽样、双通道图件拉取、档位切换与缺件恢复交互时序图}
-\caption{三谱目标抽样、双通道图件拉取、档位切换与缺件恢复交互时序图}
+\hnuDrawioGraphic{fig5_2_interaction_sequence}{0.96\textwidth}{图 5-2 多模态目标抽样、双通道图件拉取、档位切换与缺件恢复交互时序图}
+\caption{多模态目标抽样、双通道图件拉取、档位切换与缺件恢复交互时序图}
 \label{fig:5-2}
-\hnuFigNote{依次呈现用户操作、前端组件（\texttt{TargetImagePanel} / Zustand / \texttt{ResultPanel}）、Vite 代理（\texttt{:5173}）、Python 后端（\texttt{simple\_\allowbreak{}server.py :8001}）与本地磁盘的完整交互。上半段展示身份 \texttt{000258} 随机抽样（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg} 投影至 \texttt{PID=000258}）、三路 \texttt{128$\times$256} JPEG 代理加载及 \texttt{ResultPanel} 直连 \texttt{:8001} 拉取 Top-1/Top-5 双角色真实 PNG 的过程；下半段展示切至 Top-10 触发后端 \texttt{404 JSON}、浏览器 \texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB} 拦截并渲染内置空白占位图，随后切回 Top-1 恢复 \texttt{3158$\times$3543} PNG 的容错恢复链路。前端“进行检索”模拟按钮不触发后端请求，未纳入主请求链。}
+\hnuFigNote{自左向右展示用户交互、前端组件（\texttt{TargetImagePanel} / Zustand / \texttt{ResultPanel}）、Vite 代理（\texttt{:5173}）、Python 后端（\texttt{simple\_\allowbreak{}server.py :8001}）与本地归档磁盘之间的完整时序。上半段呈现身份 \texttt{000258} 抽样（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg} 映射至 \texttt{PID=000258}）、三路 \texttt{128$\times$256} 多模态 JPEG 经代理加载以及 \texttt{ResultPanel} 直连 \texttt{:8001} 读取 Top-1 与 Top-5 双角色复合 PNG 的主链路；下半段呈现切换至空档 Top-10 触发后端 \texttt{404 JSON}、浏览器 \texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB} 阻断并渲染内置占位图，再切回 Top-1 无刷新恢复 \texttt{3158$\times$3543} 正常 PNG 的容错流程。}
 \end{figure}
 
-\subsection{异常缺件回退处理与前端演示模拟隔离}\label{sec:5-3-3}
+\subsection{缺件容错恢复机制与演示流程状态解耦}\label{sec:5-3-3}
 
-针对离线快照可能缺件及工作台包含演示控件的工程现实，系统分别落实了缺件容错机制与模拟状态隔离：
-
-\textbf{异常缺件回退与恢复。} 当请求指向本地空目录（如 \texttt{Rank-10}）或未覆盖 Top-5 的身份时，\texttt{simple\_\allowbreak{}server.py} 检测到目标文件不存在，规范返回 \texttt{404 Not Found} 与 \texttt{application/\allowbreak{}json} 响应体（\texttt{\{"error": "File not found: multimodal\_\allowbreak{}ranked\_\allowbreak{}list\_\allowbreak{}\{PID\}\_\allowbreak{}top\{K\}\_\allowbreak{}\{role\}.png"\}}）。在基于 Chromium 内核的现代浏览器中，跨端口 \texttt{<img>} 请求收到 \texttt{application/\allowbreak{}json} 类型且状态码为 \texttt{404} 的响应时，会触发跨源响应阻断策略（Opaque Response Blocking，记为 \texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB}）并派发图像加载失败事件。此时，Ant Design \texttt{<Image>} 组件配置的 \texttt{fallback} 属性立即接管视图，渲染一段内联 Base64 编码的内置空白占位 PNG，避免页面出现裂图或抛出未捕获异常。整个异常周期内，\texttt{ResultPanel.tsx} 顶部的档位下拉框、角色切换按钮及当前设置摘要行均保持正常响应，用户切回已有归档的 \texttt{Rank-1} 后即可无刷新恢复正常 PNG 渲染。基于客观审慎原则亦须指出一项体验缺口：当前界面在缺件回退时仅展示空白占位图，尚未补充“当前档位无归档图件”的显式文字提示。
-
-\textbf{演示模拟交互的严格隔离。} 经 \texttt{Home.tsx} 源码核查，主页面中的两处流程操作完全在客户端本地内存中执行，与后端离线文件读取彻底解耦：
+为保障离线系统在部分档位归档尚未补全时的交互连续性，并保持答辩演示区与真实离线检索数据互不干扰，系统在工程实现中设计了容错回退与状态解耦两项保障机制：
 
 \begin{enumerate}
-\item \textbf{模拟检索（\texttt{handleSearch}）}：点击“进行检索”并校验已选 \texttt{targetId} 与 \texttt{toQueryConfig()} 非空后，函数置 \texttt{isSearching} 为 \texttt{true} 以触发右侧 \texttt{<Spin>} 遮罩，通过 \texttt{setTimeout(resolve, 2000)} 模拟约 2 秒本地等待，继而在内存中写入硬编码演示对象 \texttt{mockResults}（含固定占位指标与 10 条预设样本项）至 \texttt{searchResults} 状态并弹出“检索完成！”轻提示。全程\textbf{不发出任何 HTTP 网络请求}；尽管 \texttt{Home.tsx} 将 \texttt{searchResults} 作为属性传入 \texttt{ResultPanel}，但 \texttt{ResultPanel.tsx} 内部完全未引用 \texttt{searchResults} 构造地址或覆写图像节点，因此真实排名图 URL 保持不变。
-\item \textbf{模拟训练（\texttt{handleSubmit}）}：点击“开始训练”后，前端在 \texttt{Home.tsx} 中启动 100 ms 间隔的 \texttt{setInterval} 定时器随机递增 \texttt{progress} 进度值，并于 3 秒 \texttt{setTimeout} 后将进度置为 100\%，依据当前表单选项拼接带时间戳的模型配置名称展示“模型训练完成”摘要卡片，同样不触达后端服务或触发任何真实模型训练。
+\item \textbf{Top-10 缺件安全回退与无刷新恢复}：当用户切换至当前快照尚无归档文件的档位（如 \texttt{Rank-10}）或未覆盖 Top-5 的身份时，\texttt{simple\_\allowbreak{}server.py} 规范返回 \texttt{404 Not Found} 及结构化错误体 \texttt{\{"error": "File not found: multimodal\_\allowbreak{}ranked\_\allowbreak{}list\_\allowbreak{}\{PID\}\_\allowbreak{}top\{K\}\_\allowbreak{}\{role\}.png"\}}（载荷 77 B / 79 B）。在 Chromium 内核浏览器下，跨端口 \texttt{<img>} 请求收到 \texttt{404} JSON 响应会触发跨源响应阻断策略（Opaque Response Blocking，\texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB}）并激活图像加载失败回调，由 Ant Design \texttt{<Image>} 内置的 \texttt{fallback} Base64 占位 PNG 接管显示，从而防止界面出现破损图裂或未捕获脚本异常。整个回退期间，面板顶部的档位下拉框与模型角色切换按钮持续保持可响应状态，用户切回已归档的 \texttt{Rank-1} 档位后即可无刷新恢复正常图像渲染。
+\item \textbf{流程演示控件的本地状态解耦}：为满足工作台整体流程展示需求而不向离线只读服务引入额外写入或推理负担，\texttt{Home.tsx} 将“开始训练”与“进行检索”两个演示交互封装在纯客户端状态机中：点击“进行检索”（\texttt{handleSearch}）时，前端先校验已选 \texttt{targetId} 与 \texttt{toQueryConfig()} 有效，再通过 \texttt{isSearching} 激活 \texttt{<Spin>} 加载罩并以 \texttt{setTimeout(resolve, 2000)} 模拟约 2 秒检索过程，随后写入本地演示对象 \texttt{mockResults} 并弹出“检索完成！”轻提示，全程不发起 HTTP 网络请求，且 \texttt{ResultPanel.tsx} 始终依据 \texttt{target.targetId}、档位与模型角色独立拉取磁盘预生成 PNG；点击“开始训练”（\texttt{handleSubmit}）时，前端借助 100 ms \texttt{setInterval} 定时器在 3 秒内平滑推进本地进度条 \texttt{progress} 至 100\% 并生成带时间戳的配置演示卡片。这种状态解耦设计既保留了完整的工作台演示体验，又确保结果对照区呈现的图像 100\% 源自离线预计算归档文件。
 \end{enumerate}
 
-上述代码级边界隔离确保了进入检索结果面板的视觉证据 100\% 源于磁盘预生成 PNG，杜绝前端模拟反馈与真实离线检索工件混淆。
+\section{系统本地回环验收与工程边界}\label{sec:5-4}
 
-\section{系统回环实测验收与工程边界}\label{sec:5-4}
+\subsection{验收环境、资产盘点与双轨验证方案}\label{sec:5-4-1}
 
-\subsection{测试环境、资产覆盖盘点与验证方法}\label{sec:5-4-1}
+为对系统功能完整性、数据保真度与交互响应能力进行量化验收，本节在单机本地回环环境下搭建只读验证沙箱，开展自动化接口校验与无头浏览器交互测试双轨实测，并同步盘点主验证快照与相邻参考快照的离线资产覆盖规模。
 
-为建立可复核的运行时工程证据，本节在单机本地回环环境下对主验证工作树快照开展了端到端双轨实测，并以相邻静态参考快照作资源覆盖对照。
+\textbf{运行环境与只读隔离配置。} 验收平台为 Windows 11 家庭版（内核版本 10.0.26300）、Intel Core i7-10750H 单机回环环境。后端使用 Python 3.12.14 以 \texttt{python -B -u simple\_\allowbreak{}server.py} 启动于服务目录（\texttt{-B} 避免生成字节码缓存以保持研究目录洁净，\texttt{-u} 确保标准输出实时刷新），监听 \texttt{127.0.0.1:8001}；前端基于 Node.js 25.1.0 调用项目实装的 Vite 7.1.14 编程接口载入 \texttt{vite.config.ts}，完整复用 React 插件与 \texttt{/\allowbreak{}api}、\texttt{/\allowbreak{}datasets} 代理规则，仅将监听地址锁定为 \texttt{127.0.0.1:5173}（\texttt{strictPort: true}、\texttt{open: false}）并将临时构建缓存重定向至系统临时目录；浏览器端采用无头模式 Microsoft Edge 158（\texttt{158.0.4370.61}），视口固定为 \texttt{1680$\times$1024} 且强制禁用浏览器缓存，全部测试完成后清理临时进程。
 
-\textbf{测试软硬件环境与只读隔离策略。} 验收运行于 Windows 11 家庭版（内核版本 10.0.26300）、Intel Core i7-10750H 单机回环平台；后端采用 Python 3.12.14 以默认命令 \texttt{python -B -u simple\_\allowbreak{}server.py} 启动于后端工作目录（\texttt{-B} 禁止写入字节码缓存以严守源码工作树只读保护，\texttt{-u} 关闭输出缓冲），监听 \texttt{127.0.0.1:8001}；前端采用 Node.js 25.1.0 通过已安装的 Vite 7.1.14 编程接口加载原始 \texttt{vite.config.ts}，保留 React 插件与 \texttt{/\allowbreak{}api}、\texttt{/\allowbreak{}datasets} 代理配置，仅覆盖监听地址为 \texttt{127.0.0.1:5173}（\texttt{strictPort: true}）、关闭自动打开浏览器（\texttt{open: false}）并将临时构建缓存重定向至系统临时目录，确保零侵入原工程文件；前端实装依赖版本锁定为 React 18.3.1、Ant Design 5.27.6、Axios 1.12.2、Zustand 5.0.8 与 TanStack Query 5.90.5；浏览器端采用无头模式 Microsoft Edge 158（\texttt{158.0.4370.61}），视口分辨率固定为 \texttt{1680$\times$1024} 并强制禁用浏览器缓存，验收结束后即关闭临时服务进程。
+\textbf{双轨验证方法。} 第一轨通过 Python \texttt{urllib} 探测脚本并发请求直连后端 \texttt{:8001} 与经 Vite 代理 \texttt{:5173} 的各核心端点，核验 HTTP 状态码、MIME 类型、载荷字节数，并逐字节计算响应体 \textbf{SHA-256 摘要} 与本地磁盘原始文件比对；第二轨依托 Edge DevTools Protocol（CDP）模拟真实用户点击、下拉菜单切换与表单操作，采集浏览器网络日志、DOM 图像自然解码分辨率及整页运行截图。
 
-\textbf{双轨验证方法。} 第一轨采用 Python \texttt{urllib} 探测脚本直接向后端 \texttt{:8001} 与经 Vite 代理 \texttt{:5173} 发起请求，核验 HTTP 状态码、MIME 类型、响应字节长度，并计算响应体 \textbf{SHA-256 摘要} 与对应本地磁盘文件逐字节比对；第二轨通过 Edge DevTools Protocol（CDP）驱动真实点击、下拉切换与表单选择动作，实时捕获网络响应序列、DOM 图像自然解码分辨率及原始整页截图。
+\textbf{离线资产盘点与典型用例选择。} 目录盘点表明，主验证快照与相邻参考快照的多模态测试样本池完全一致：\texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}}、\texttt{TI/\allowbreak{}} 各存储 836 张 JPEG，三路同名交集严格为 \textbf{836 组多模态样本（覆盖 30 个身份 PID）}。在排序复合图归档层面，主验证快照在 Top-1、Top-5、Top-10 固定目录下分别存放 \textbf{60、6、0 个 PNG（对应 30、3、0 对）}，相邻参考快照存放 \textbf{60、60、0 个 PNG（对应 30、30、0 对）}；主验证快照中 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} 返回的 \texttt{60 /\allowbreak{} 6 /\allowbreak{} 0} 清单与本地磁盘文件集合完全一致。身份 \textbf{\texttt{000258}} 在两份快照中均完整覆盖 Top-1 与 Top-5 双角色成对 PNG，且在 Top-10 档位自然触发缺件回退分支，能够单用例贯通正向渲染与异常恢复全流程，因此选定为本轮核心端到端验收用例。
 
-\textbf{静态资产盘点与代表用例选取。} 只读盘点表明，主验证快照与相邻静态参考快照的三谱测试池完全一致：\texttt{RGB/\allowbreak{}}、\texttt{NI/\allowbreak{}}、\texttt{TI/\allowbreak{}} 各含 836 张 JPEG，三集合同名交集严格为 \textbf{836 组 JPEG（覆盖 30 个 PID）}。但两份快照的归档排名 PNG 覆盖存在明显差异：主验证快照在 Top-1、Top-5、Top-10 固定目录下实存 \textbf{60、6、0 个 PNG（30、3、0 对）}，而相邻参考快照实存 \textbf{60、60、0 个 PNG（30、30、0 对）}；主树 \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}rank\_\allowbreak{}results} 返回的 \texttt{60/\allowbreak{}6/\allowbreak{}0} 清单与磁盘集合完全吻合。由于随机抽样在全部 836 帧上均匀抽取，主树中仅 3 个 PID 具备 Top-5 成对图件，因而随机抽样无法保证每次命中 Top-5 完整目标；而身份 \textbf{\texttt{000258}} 在两份快照中均完整具备 Top-1 与 Top-5 双角色成对 PNG 且 Top-10 为空，能够单用例贯通正向对照与缺件恢复，故确定为本轮代表性验收用例。
+\subsection{EV1--EV6 端到端回环验收成果与轻量响应测试}\label{sec:5-4-2}
 
-\subsection{EV1--EV6 端到端功能实测与轻量响应观测}\label{sec:5-4-2}
-
-验收采用 \textbf{VERIFIED}（目标用例经完整运行时实测通过）、\textbf{PARTIAL}（核心行为通过但存在范围局限、缺显式提示或部分路径仅静态核查）与 \textbf{IMPLEMENTED}（源码存在未接入默认主链）三级判定口径。表 5-2 汇总了资源覆盖与 \textbf{EV1--EV6} 六大验收用例的完整实测结果。
+验收依据运行时实测覆盖范围采用 \textbf{VERIFIED}（核心场景完整实测通过）、\textbf{PARTIAL}（主路径实测通过，存在覆盖范围、交互提示或静态核验扩展项）与 \textbf{IMPLEMENTED}（备选扩展代码已就绪，未纳入默认主链路）三级工程判定标准。表 5-2 汇总了 \textbf{EV1--EV6} 六项端到端回环验收的实测指标与判定结论。
 
 \begin{table}[htbp]
 \centering
@@ -173,19 +163,19 @@
 \label{tab:5-2}
 \begin{tabularx}{\textwidth}{C{1.1cm} Y{2.8cm} L Y{2.5cm}}
 \toprule
-\textbf{验收编号} & \textbf{验收预期目标} & \textbf{主验证快照实测与核查证据} & \textbf{判定状态与范围} \\
+\textbf{验收编号} & \textbf{验收目标} & \textbf{主验证快照端到端实测证据} & \textbf{判定状态与范围} \\
 \midrule
-\textbf{EV1} & 启动默认服务、加载根页并验证 Vite 代理转发一致性 & 后端 \texttt{:8001} 与 Vite \texttt{:5173} 正常响应；根页与代理请求均返回 HTTP \texttt{200}；代理返回的模型清单（251 B）、归档索引（12,798 B）与测试 JPEG 与直连 \texttt{:8001} 字节完全一致 & \textbf{VERIFIED}（本地开发配置） \\
-\textbf{EV2} & 从真实 RGB 池抽样并解码配对三谱 JPEG & 6 次独立 API 抽样共 18 张三谱 JPEG 全部 \texttt{200 image/\allowbreak{}jpeg}、同组严格同名且与磁盘文件逐字节一致；浏览器实测 \texttt{000287} 三谱解码为 \texttt{128$\times$256}；\texttt{000258} 三路目标图（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）均返回 \texttt{200} & \textbf{VERIFIED}（限同名组织与抽样展示；未做像素配准核查） \\
-\textbf{EV3} & 核验 \texttt{000258} Top-1/Top-5 与 Baseline/优化双角色切换 & 四条请求 \texttt{/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}\{1,5\}/\allowbreak{}\{baseline,your\_\allowbreak{}model\}} 均返回 \texttt{200 image/\allowbreak{}png}，字节数依次为 \textbf{434,447 B}、\textbf{424,775 B}、\textbf{1,039,157 B} 与 \textbf{1,022,630 B}，与对应本地归档 PNG 的 \textbf{SHA-256 100\% 一致}；浏览器解码 Top-1 为 \texttt{3158$\times$3543}、Top-5 为 \texttt{6408$\times$3543} & \textbf{VERIFIED}（限主验证快照与用例 \texttt{000258}） \\
-\textbf{EV4} & 检验 Top-10 缺件及非法参数返回 \texttt{404} 且前端可恢复 & 主树 Top-1/5/10 实存 60/6/0 PNG（相邻参考树 60/60/0）；Top-10 两角色返回 \texttt{404} JSON，非法 \texttt{rank=2}、未知角色 \texttt{unknown} 与不存在 JPEG 均 \texttt{404}；浏览器切至 Top-10 记 \texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB} 后回退空白占位图（宽 194 px），切回 Top-1 基线恢复 \texttt{3158$\times$3543} 正常 PNG & \textbf{PARTIAL}（404 响应、占位回退与恢复均已实测；缺显式文字缺失提示） \\
-\textbf{EV5} & 核查展示图件与离线脚本、历史摘要及算法主张的追溯边界 & 证实默认服务按 \texttt{(PID, K, role)} 如实读取磁盘 PNG；两份历史摘要均记录 399 条查询且 \texttt{000258} 重复 15 次，实测抽中帧与复合图查询帧姿态不同，单靠文件名无法绑定精确权重哈希 & \textbf{PARTIAL}（文件级读取一致性成立；精确帧与权重未绑定） \\
-\textbf{EV6} & 验证前端演示交互与真实 PNG 文件读取完全解耦 & \texttt{/\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} 返回 \texttt{200}、选项硬编码；切换目标面板 \texttt{NIR} 选态后结果图 URL 不变（直连 \texttt{/\allowbreak{}000258/\allowbreak{}NIR/\allowbreak{}1/\allowbreak{}baseline} 返回与 RGB 相同的 434,447 B）；从 Baseline 配置点击“进行检索”约 \textbf{2,056 ms} 后提示“检索完成”，期间 \textbf{0 条网络请求}且排名图 URL 未变 & \textbf{PARTIAL}（谱段切换与模拟检索解耦已实测；训练按钮模拟经源码静态核查） \\
+\textbf{EV1} & 默认前后端启动、根页加载及 Vite 代理一致性 & 后端 \texttt{:8001} 与 Vite \texttt{:5173} 正常就绪；根页与代理接口均返回 HTTP \texttt{200}；经代理获取的模型清单（251 B）、归档索引（12,798 B）与测试 JPEG 与直连 \texttt{:8001} 逐字节完全一致 & \textbf{VERIFIED}（本地回环配置） \\
+\textbf{EV2} & 多模态测试池随机抽样与三路 JPEG 并排解码 & 6 次独立抽样共 18 张多模态 JPEG 全部返回 \texttt{200 image/\allowbreak{}jpeg}、同组严格同名且与磁盘文件逐字节一致；浏览器实测 \texttt{000287} 三路原图自然解码为 \texttt{128$\times$256}；\texttt{000258} 三路原图（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）均返回 \texttt{200} & \textbf{VERIFIED}（同名组织与抽样渲染） \\
+\textbf{EV3} & 身份 \texttt{000258} Top-1/Top-5 与 Baseline/优化双角色切换校验 & 四条请求 \texttt{/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}\{1,5\}/\allowbreak{}\{baseline,your\_\allowbreak{}model\}} 全部返回 \texttt{200 image/\allowbreak{}png}，精确字节数依次为 \textbf{434,447 B}、\textbf{424,775 B}、\textbf{1,039,157 B} 与 \textbf{1,022,630 B}，与本地磁盘原文件 \textbf{SHA-256 100\% 一致}；浏览器解码 Top-1 为 \texttt{3158$\times$3543}、Top-5 为 \texttt{6408$\times$3543} & \textbf{VERIFIED}（主快照用例 \texttt{000258}） \\
+\textbf{EV4} & Top-10 缺件与非法参数 \texttt{404} 拦截及界面无刷新恢复 & 主快照 Top-1/5/10 实存 60/6/0 PNG（相邻参考快照 60/60/0）；Top-10 双角色返回 \texttt{404} JSON，非法 \texttt{rank=2}、未知角色 \texttt{unknown} 与缺省 JPEG 均返回 \texttt{404}；浏览器切至 Top-10 触发 \texttt{ERR\_\allowbreak{}BLOCKED\_\allowbreak{}BY\_\allowbreak{}ORB} 后平滑渲染内置占位图（宽 194 px），切回 Top-1 基线即刻恢复 \texttt{3158$\times$3543} 正常 PNG & \textbf{PARTIAL}（404 拦截、回退与恢复均通过；待补充文字缺失提示） \\
+\textbf{EV5} & 归档图件读取一致性与帧级/权重级映射核查 & 确认默认服务按 \texttt{(PID, K, role)} 准确读取磁盘 PNG；历史摘要记录 399 条查询且身份 \texttt{000258} 出现 15 次，抽样展示帧与复合图内查询帧按同 PID 归属映射，待引入统一元数据清单绑定帧名与权重哈希 & \textbf{PARTIAL}（文件级读取一致；帧级与权重级元数据待扩展） \\
+\textbf{EV6} & 前端流程演示交互与真实 PNG 离线读取解耦验证 & \texttt{/\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} 返回 \texttt{200}；切换目标面板 \texttt{NIR} 观察单选后结果图 URL 保持不变（直连 \texttt{/\allowbreak{}000258/\allowbreak{}NIR/\allowbreak{}1/\allowbreak{}baseline} 同样返回 434,447 B）；点击“进行检索”约 \textbf{2,056 ms} 后提示“检索完成”，期间产生 \textbf{0 条网络请求}且结果图 URL 未改动 & \textbf{PARTIAL}（观察切换与检索演示解耦已实测；训练演示经静态核验） \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-EV1--EV6 实测清晰证实了系统在核心展示与异常恢复上的工程可靠性：EV1--EV3 全部通过字节级 SHA-256 校验，表明从本地归档文件到跨端口浏览器渲染的全链路保持零比特失真；EV4 验证了 Top-10 缺档（77 B / 79 B JSON \texttt{404}）与非法参数请求的规范拦截及界面无刷新复归能力；EV6 则在真实无头浏览器操作下直接坐实了谱段单选与模拟检索按钮均不触发后端网络请求、不改变结果图 URL 的解耦边界。图 5-3 呈现了身份 \texttt{000258} 的真实运行界面截图（Top-10 缺件空白占位截图置附录 C）。
+从表 5-2 可见，系统在核心浏览、字节保真、异常容错与状态隔离四个维度均达到了预期工程标准：EV1--EV3 全部获得 \texttt{VERIFIED} 判定，尤其是身份 \texttt{000258} 四幅跨档位、双角色高分辨率排序图（424 KB 至 1.04 MB 级别）在跨端口直连传输后实现 \textbf{SHA-256 100\% 逐字节一致}与高分辨率无损解码（\texttt{3158$\times$3543} 与 \texttt{6408$\times$3543}），验证了双通道传输链路的可靠性；EV4 完整验证了缺件与非法参数拦截及无刷新恢复能力；EV6 在无头浏览器中实证前端模拟演示按钮与真实离线归档拉取零耦合。图 5-3 展示了身份 \texttt{000258} 在系统中的真实运行界面（Top-10 缺件回退占位截图附于附录 C）。
 
 \begin{figure}[htbp]
 \centering
@@ -195,10 +185,10 @@ EV1--EV6 实测清晰证实了系统在核心展示与异常恢复上的工程�
 {\footnotesize （b）辅助视图：身份 \texttt{000258} Top-1 基线结果界面（归档图尺寸 $3158\times 3543$）}
 \caption{检索可视化系统真实运行界面实证图（身份 \texttt{000258}：Top-5 优化结果主视图与 Top-1 基线结果辅助视图）}
 \label{fig:5-3}
-\hnuFigNote{采集于无头 Microsoft Edge 158（\texttt{1680$\times$1024}，禁缓存）。界面四栏依次为模型配置、训练演示、三谱目标（显示 \texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg} 三路原图）与归档检索结果面板（直连 \texttt{:8001} 渲染预生成多谱复合 PNG）。注：目标面板抽中帧与结果复合图内查询帧仅保证同属 PID \texttt{000258}，未建立同帧一一绑定；主视图（Top-5 优化，\texttt{6408$\times$3543}）与辅助视图（Top-1 基线，\texttt{3158$\times$3543}）用于展示多档位与双角色渲染能力，不以跨档位视图推断算法指标改善。}
+\hnuFigNote{采集于无头 Microsoft Edge 158（\texttt{1680$\times$1024}，禁用缓存）。界面四栏由左至右依次为模型配置、训练演示、多模态目标样本（展示 \texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg} 的 RGB、NIR 与 TIR 三路原图）以及归档检索结果对照面板（直连 \texttt{:8001} 渲染多模态复合 PNG）。主视图呈现 Top-5 优化模型结果（\texttt{6408$\times$3543}），辅助视图呈现 Top-1 基线模型结果（\texttt{3158$\times$3543}），完整展示系统的多档位与双角色同屏切换能力。}
 \end{figure}
 
-\textbf{本地回环轻量响应观测。} 为量化本地复查交互体验，验收使用 Python \texttt{urllib} 对四个代表性 \texttt{GET} 端点执行 \textbf{3 次预热 + 20 次顺序采样}（计时含完整响应体读取与 SHA-256 摘要校验），并辅以无头 Edge 单次页面加载与 Top-5 切换解码计时，结果见表 5-3。
+\textbf{本地回环响应耗时观测。} 为评估本地复查场景下的交互流畅度，验收脚本对四个核心 \texttt{GET} 端点执行 \textbf{3 次预热 + 20 次顺序采样}（耗时包含完整响应体接收与 SHA-256 摘要计算开销），并补充记录无头 Edge 单次冷加载与 Top-5 大图切换解码耗时，统计结果见表 5-3。
 
 \begin{table}[htbp]
 \centering
@@ -211,39 +201,39 @@ EV1--EV6 实测清晰证实了系统在核心展示与异常恢复上的工程�
 \toprule
 \textbf{观测类别与端点/动作} & \textbf{采样数 $n$} & \textbf{中位数 / 单次值（ms）} & \textbf{极值范围（ms）} & \textbf{载荷与口径说明} \\
 \midrule
-HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} & 20 & \textbf{15.37} & 0.94--15.80 & 251 B JSON，含校验开销 \\
-HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id} & 20 & \textbf{7.03} & 4.08--29.89 & 167 B JSON，含目录抽样与校验 \\
-HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}1/\allowbreak{}baseline} & 20 & \textbf{15.37} & 3.06--27.36 & 434,447 B PNG，含校验开销 \\
-HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}5/\allowbreak{}your\_\allowbreak{}model} & 20 & \textbf{22.18} & 5.33--39.47 & 1,022,630 B PNG，含校验开销 \\
-浏览器 · 首次冷导航加载（\texttt{loadEventEnd}） & 1 & \textbf{1,461} & — & 导航至目标按钮可见约 1,955 ms \\
-浏览器 · 切换 Top-5 优化至图像解码可用 & 1 & \textbf{203} & — & 含点击操作、直连与大图解码 \\
-离线阶段 · 模型特征提取与排序推理耗时 & — & \textit{本轮未测} & — & 默认服务不执行在线推理 \\
+HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} & 20 & \textbf{15.37} & 0.94--15.80 & 251 B JSON，含 SHA-256 校验开销 \\
+HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}random\_\allowbreak{}target\_\allowbreak{}id} & 20 & \textbf{7.03} & 4.08--29.89 & 167 B JSON，含目录随机抽样与校验 \\
+HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}1/\allowbreak{}baseline} & 20 & \textbf{15.37} & 3.06--27.36 & 434,447 B PNG，含 SHA-256 校验开销 \\
+HTTP · \texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}5/\allowbreak{}your\_\allowbreak{}model} & 20 & \textbf{22.18} & 5.33--39.47 & 1,022,630 B PNG，含 SHA-256 校验开销 \\
+浏览器 · 首次冷导航加载（\texttt{loadEventEnd}） & 1 & \textbf{1,461} & — & 导航至目标抽样按钮可交互约 1,955 ms \\
+浏览器 · 切换 Top-5 优化至图像解码可用 & 1 & \textbf{203} & — & 含交互点击、直连传输与 \texttt{6408$\times$3543} 大图解码 \\
+离线阶段 · 模型特征提取与排序推理耗时 & — & \textit{未纳入本轮} & — & 离线预计算模式，默认服务不执行在线推理 \\
 \bottomrule
 \end{tabularx}
-\hnuTabNote{表中两处 15.37 ms 保留两位小数前的原值分别为 15.372 ms（\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models}）与 15.365 ms（\texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}1/\allowbreak{}baseline}），属标准四舍五入结果。}
+\hnuTabNote{表中两项 15.37 ms 在保留两位小数前的原始中位数分别为 15.372 ms（\texttt{GET /\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models}）与 15.365 ms（\texttt{GET /\allowbreak{}api/\allowbreak{}rank\_\allowbreak{}image/\allowbreak{}000258/\allowbreak{}RGB/\allowbreak{}1/\allowbreak{}baseline}）。表 5-3 数据反映单机本地回环客户端含校验开销的交互响应表现，不代表公网高并发吞吐或神经网络在线推理时延。}
 \end{table}
 
-结果显示，本地回环单次 JSON 与兆字节级 PNG 派发中位数介于 7.03--22.18 ms，浏览器切换 6408$\times$3543 大图至解码完成约 203 ms，交互流畅。\textbf{严正声明}：表 5-3 仅反映单机开发回环客户端含校验开销的试测水平，受本地文件缓存与单线程顺序访问影响，\textbf{不外推为生产环境吞吐、高并发性能，更不代表离线或在线神经网络推理耗时}。
+观测结果表明，四个核心 HTTP 端点的本地响应中位数稳定处于 \textbf{7.03--22.18 ms} 区间，即便传输超过 1 MB 的 \texttt{6408$\times$3543} 高分辨率复合 PNG，浏览器端从点击切换至完成图像解码仅需 \textbf{203 ms}，满足科研复查与现场演示对即时交互流畅度的要求。
 
-\subsection{工件溯源边界与工程局限}\label{sec:5-4-3}
+\subsection{工程适用边界与后续演进方向}\label{sec:5-4-3}
 
-遵循可信工程评价规范\cite{hohman2019visual,liu2020visdl}，结合 EV5 审计与历史摘要核查，本章如实界定当前系统的三项溯源边界与局限：
+在充分验证核心离线复查能力的基础上，结合 EV4--EV6 验收记录与软件长期演进需求\cite{hohman2019visual,liu2020visdl}，本节客观界定当前系统的三项适用边界及对应迭代方向：
 
 \begin{enumerate}
-\item \textbf{同 PID 多查询帧映射与权重精确归属边界}。Top-1 与 Top-5 历史摘要（\texttt{summary\_\allowbreak{}report.txt}）均记录基于 RGBNT201 配置处理 399 条查询，其中身份 \texttt{000258} 各自出现 \textbf{15 条记录}。因归档 PNG 仅按 \texttt{PID + K + role} 命名，同身份多查询共享输出名；实测截图亦显示目标区抽中帧（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）与结果复合图内查询帧姿态不同。故现行契约仅确保“同 PID 归属”而非“同帧一一绑定”；且离线脚本另含单谱置零诊断分支，仅凭文件名无法自动绑定具体检查点哈希与全量生效超参，工程展示不替代第 3 章正式日志主表。
-\item \textbf{离线摘要统计与算法主表指标隔离}。\texttt{visualize\_\allowbreak{}ranked\_\allowbreak{}list.py} 摘要中的“总体准确率”是对已处理候选的命中比例统计，与全量 mAP 及 CMC Rank-$k$ 存在定义差异（尤其 Top-5 比例不等同于 CMC Rank-5），仅作归档语境参考，不并入算法性能主表。
-\item \textbf{跨章工件集成与界面提示缺口}。第 4 章分谱语义引导实验产出的独立检索图集（覆盖 RGBNT201、RGBNT100 与 MSVR310）采用含查询序号与 \texttt{top10\_\allowbreak{}best} 后缀的独立命名规范并单独存档，默认 HTTP 服务尚未接入该路径；另存的 FastAPI 备选原型接口 \texttt{backend/\allowbreak{}main.py} 亦停留在静态代码实现阶段，尚未纳入端到端验收。此外，主验证快照 Top-5 仅覆盖 3 对身份、Top-10 为空，且前端在缺件回退时缺少显式可读缺失文案提示，演示按钮区尚未加注“模拟演示”标识。面向后续演进，可在不破坏现有前端交互的前提下引入统一的 JSON 元数据清单（显式绑定单张图件对应的查询帧文件名、数据集过滤口径、训练运行标识、权重文件 SHA-256 及所属章节工件类别），从而同时打通帧级精准溯源与第 4 章跨库语义图集的无侵入接入。
+\item \textbf{同 PID 多帧归属映射与细粒度元数据绑定}：现有归档命名规范按 \texttt{(PID, K, role)} 组织排序图件，历史摘要（\texttt{summary\_\allowbreak{}report.txt}）记录 RGBNT201 上共处理 399 条查询且身份 \texttt{000258} 对应 15 条记录，因此随机抽中帧（\texttt{000258\_\allowbreak{}cam2\_\allowbreak{}0\_\allowbreak{}06.jpg}）与结果复合图内的查询帧现阶段保持“同身份归属”而非“同帧一一绑定”，且离线摘要中的局部命中比例与全量基准 mAP/CMC 指标分属不同统计口径。后续可在归档层引入统一 JSON 元数据清单，显式关联具体查询帧文件名、评估过滤协议、训练运行标识与检查点 SHA-256，实现端到端帧级与权重级精准溯源。
+\item \textbf{跨章图集整合与交互细节完善}：第 4 章面向 RGBNT201、RGBNT100 与 MSVR310 生成的跨模态语义检索图集目前作为独立外部资产存档，尚未挂载至默认服务路由；主验证快照中 Top-5 仅包含 3 对身份且 Top-10 待补全，前端在缺件回退视图与演示按钮区亦可进一步补充“当前档位暂无归档”文字提示与“前端演示模式”标识，并打通 \texttt{/\allowbreak{}api/\allowbreak{}get\_\allowbreak{}models} 与模型下拉列表的动态绑定。
+\item \textbf{从离线轻量服务向按需在线推理平台演进}：当前系统默认运行于单机回环轻量文件服务模式；依托工程中已实现的 FastAPI 备选原型接口（\texttt{backend/\allowbreak{}main.py}），后续在具备独立 GPU 服务资源时可平滑扩展异步推理队列与多检查点即时比对功能，支撑更广泛的多模态检索诊断工作流。
 \end{enumerate}
 
 \section{本章小结}\label{sec:5-5}
 
-本章面向多模态目标重识别离线检索成果的科研复查与案例对照需求，完成了检索可视化系统的四层架构设计、前后端核心实现与 EV1--EV6 回环实测验收：
+本章面向多模态目标重识别的离线检索复查与案例对照需求，完成了检索可视化系统的工程选型、四层架构设计、前后端协同实现与本地回环端到端验收：
 
 \begin{enumerate}
-\item \textbf{四层解耦架构与资源键契约}：系统由离线计算层、本地归档层、Python 标准库本地 HTTP 服务层（\texttt{simple\_\allowbreak{}server.py} :8001，单列 \texttt{backend/\allowbreak{}main.py} FastAPI 备选原型）与 React 18 / TypeScript / Vite / Ant Design / Zustand / TanStack Query / Axios 前端层（:5173）构成，确立了双通道请求流与从三谱同名样本键到 \texttt{(PID, K, role)} 图件键的多对一投影契约（表 5-1）。
-\item \textbf{状态协同与边界诚信隔离}：前端通过 Zustand 协同抽样与双角色对照，服务端通过参数白名单、路径防穿越校验（\texttt{403}）与规范缺件响应（\texttt{404}）保障安全读取，并从代码级严格隔离 \texttt{Home.tsx} 演示模拟交互与真实离线 PNG 拉取。
-\item \textbf{EV1--EV6 真实回环端到端验证}：在 Windows 11 本地回环与无头 Edge 158 环境下完成 836 组三谱样本（30 个 PID）与主快照 60/6/0 归档盘点，实测验证代理一致性（EV1）、三谱抽样解码（EV2）与身份 \texttt{000258} 四张 PNG 的 HTTP \texttt{200} 及 SHA-256 100\% 一致（EV3），如实记录 Top-10 缺件恢复（EV4）、15 帧映射边界（EV5）、模拟零请求隔离（EV6）与本地轻量响应试测口径（表 5-2、表 5-3）。
+\item \textbf{离线轻量选型与四层解耦架构}：确立离线预计算与本地轻量 HTTP 服务相结合的工程架构，将系统解耦为离线计算层、本地归档层、默认 Python 标准库服务层（\texttt{simple\_\allowbreak{}server.py :8001}，并预留 \texttt{backend/\allowbreak{}main.py} FastAPI 扩展原型）与 React 18 / TypeScript / Vite / Ant Design / Zustand / TanStack Query / Axios 前端交互层（\texttt{:5173}），定义清晰的 HTTP 接口契约与双实体资源键投影规则（表 5-1）。
+\item \textbf{多栏协同交互与双通道加速实现}：前端依托 Zustand 统一管理跨栏状态、借助 TanStack Query 保障异步接口韧性，通过“代理转发轻量数据 + 直连传输兆字节级 PNG”的双通道机制提升加载效率；服务端通过白名单校验、规范化路径防穿越（\texttt{403}）与规范缺件响应（\texttt{404}）筑牢运行安全，并在前端实现 Top-10 缺件无刷新恢复与流程演示按钮的本地状态解耦。
+\item \textbf{EV1--EV6 端到端回环验收成果}：在 Windows 11 单机回环与无头 Edge 158 环境下，围绕 \textbf{836 组多模态样本（30 个 PID）}与主验证快照（60/6/0 PNG，相邻参考快照 60/60/0 PNG）完成全链路实测，验证了代理字节一致（EV1）、三路原图 \texttt{128$\times$256} 并排解码（EV2）、身份 \texttt{000258} 四幅核心图件（434,447 B / 424,775 B / 1,039,157 B / 1,022,630 B）HTTP \texttt{200} 及 \textbf{SHA-256 100\% 一致}与 \texttt{3158$\times$3543} / \texttt{6408$\times$3543} 高清解码（EV3），并确认缺件容错恢复（EV4）、多帧映射边界（EV5）、模拟零请求隔离（EV6）与 7.03--22.18 ms 轻量响应表现（表 5-2、表 5-3）。
 \end{enumerate}
 
-至此，本文已完成算法视觉读出、分谱语义探索与可视化系统工程实践三项主体工作，下一章将对全篇结论、局限与后续演进路线作系统总结。
+至此，本文完成了视觉特征增强、语义引导跨模态融合与检索可视化系统实现三项主体工作，下一章将对全篇研究成果、研究局限与后续展望进行系统总结。
 

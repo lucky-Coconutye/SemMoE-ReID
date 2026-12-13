@@ -268,11 +268,11 @@ FIGURE_SPECS = {
 # ---------------------------------------------------------------------------
 
 ALGORITHM_3_1_TEX = r"""\begin{algorithm}[htbp]
-\caption{多尺度专家视觉读出（MS-MoE）前向传播流程}
+\caption{多尺度混合专家视觉特征增强（MS-MoE）前向传播流程}
 \label{alg:3-1}
 \small
-\KwIn{配对三谱图像 $\{I^{(R)}, I^{(N)}, I^{(T)}\}$，尺度集合 $\mathcal{S}=\{4, 8, 16\}$，温度 $\tau$，固定门标志 $\mathrm{use\_fixed}$}
-\KwOut{三谱联合检索表征 $F_{\text{fuse}} \in \mathbb{R}^{B \times 3D}$（训练期同步返回 $F_{\text{ori}}$ 及两路分类得分）}
+\KwIn{配对多模态图像 $\{I^{(R)}, I^{(N)}, I^{(T)}\}$，尺度集合 $\mathcal{S}=\{4, 8, 16\}$，温度 $\tau$，固定门标志 $\mathrm{use\_fixed}$}
+\KwOut{多模态联合检索表征 $F_{\text{fuse}} \in \mathbb{R}^{B \times 3D}$（训练期同步返回 $F_{\text{ori}}$ 及两路分类得分）}
 \For{$m \in \{R, N, T\}$}{
   $X^{(m)} \leftarrow \mathrm{SharedCLIP\_ViT}(I^{(m)}, \mathrm{cv\_embed}, \mathrm{modality}=m)$ \tcp*{形状 $[B, N+1, D]$，$N=128, D=512$}
   $c^{(m)} \leftarrow X^{(m)}_{:, 0, :}$ \tcp*{原始 CLS token：$[B, D]$}
@@ -302,7 +302,7 @@ $(\hat{\mathbf{x}}^{(R)}, \hat{\mathbf{x}}^{(N)}, \hat{\mathbf{x}}^{(T)}) \lefta
   $\bar{\hat{x}}^{(m)} \leftarrow \mathrm{Mean}(\hat{\mathbf{x}}^{(m)}, \mathrm{dim}=1)$ \tcp*{扫描后局部均值：$[B, D]$}
   $f_{\text{out}}^{(m)} \leftarrow \mathrm{LinearRed}_m\!\big(\mathrm{LayerNorm}(\mathrm{Concat}([\tilde{c}^{(m)}, \bar{\hat{x}}^{(m)}]))\big)$\;
 }
-$F_{\text{fuse}} \leftarrow \mathrm{Concat}([f_{\text{out}}^{(R)}, f_{\text{out}}^{(N)}, f_{\text{out}}^{(T)}], \mathrm{dim}=-1)$ \tcp*{最终 1536 维三谱联合表示}
+$F_{\text{fuse}} \leftarrow \mathrm{Concat}([f_{\text{out}}^{(R)}, f_{\text{out}}^{(N)}, f_{\text{out}}^{(T)}], \mathrm{dim}=-1)$ \tcp*{最终 1536 维多模态联合表示}
 \Return $F_{\text{fuse}}$\;
 \end{algorithm}
 """
@@ -759,7 +759,7 @@ def generate_appendix_a():
 
 \chapter{RGBNT201 同种子 12 次历史复跑明细与核验表}\label{app:a}
 
-为支撑第 3 章 3.4.3 节关于三尺度动态多尺度专家视觉读出模块（MS-MoE，$\mathcal{S}=\{4,8,16\}$）选轮敏感性与同种子复跑波动的定量分析，本附录给出全部 12 次记录同一随机种子（\texttt{SEED=42}）历史运行的逐次峰值轮、固定第 60 轮验证 mAP 及峰末轮差值明细（表 A-1），与正文图 3-2 保持逐点一致。所有脱敏归档标识均已隐去本地路径与个人账号信息。
+为支撑第 3 章 3.4.3 节关于三尺度动态多尺度混合专家视觉特征增强模块（MS-MoE，$\mathcal{S}=\{4,8,16\}$）选轮敏感性与同种子复跑波动的定量分析，本附录给出全部 12 次记录同一随机种子（\texttt{SEED=42}）历史运行的逐次峰值轮、固定第 60 轮验证 mAP 及峰末轮差值明细（表 A-1），与正文图 3-2 保持逐点一致。所有脱敏归档标识均已隐去本地路径与个人账号信息。
 
 \begin{table}[!htbp]
 \centering
@@ -799,7 +799,7 @@ def generate_appendix_b():
 
 \section{MSVR310 跨场景车辆查询精选 Top-10 定性案例}\label{sec:app-b-1}
 
-如图 B-1 所示，MSVR310 跨场景车辆查询 \texttt{000002}（关联联合配置运行 \texttt{Archive-MSVR-Joint}，双尺度 $[8,16]$ 视觉 MoE 与文本系数 $0.005$）采用三行分谱排版（依次为 RGB、NIR、TIR），前 10 位候选中命中 3 个同身份车辆样本，其余 7 个误排候选具有高度相似的车身轮廓、视角几何与热辐射分布。
+如图 B-1 所示，MSVR310 跨场景车辆查询 \texttt{000002}（关联联合配置运行 \texttt{Archive-MSVR-Joint}，双尺度 $[8,16]$ 视觉 MoE 与文本系数 $0.005$）采用三行按模态排版（依次为 RGB、NIR、TIR），前 10 位候选中命中 3 个同身份车辆样本，其余 7 个误排候选具有高度相似的车身轮廓、视角几何与热辐射分布。
 
 \textbf{单列于附录的强制口径说明}：MSVR310 正式训练与验证评估（正文表 4-1 与表 4-2）遵循官方跨场景协议，排除与查询\textbf{同身份且同场景（same PID \& same scene）}的图库样本；而历史可视化图集生成脚本统一执行\textbf{同身份同摄像头（same PID \& same camera）}过滤，且按顺序优先抽取 Top-10 至少含 1 个正例的查询。鉴于过滤口径差异与精选抽样倾向，本图单列于附录仅作跨场景误排外观示意，不得与表 4-2 定量结果直接混比。
 
@@ -813,7 +813,7 @@ def generate_appendix_b():
 
 \section{RGBNT201 视觉特征 t-SNE 分布与 EigenCAM 显著性响应定性参考}\label{sec:app-b-2}
 
-为辅助直观理解三尺度视觉表征的嵌入分布与三谱局部激活差异，图 B-2 与图 B-3 分别展示历史归档留存的 RGBNT201 测试集 t-SNE 多视图聚类散点图（覆盖 30 个测试身份）与单样本（\texttt{000299}）跨模态 EigenCAM 显著性热图。
+为辅助直观理解三尺度视觉表征的嵌入分布与多模态局部激活差异，图 B-2 与图 B-3 分别展示历史归档留存的 RGBNT201 测试集 t-SNE 多视图聚类散点图（覆盖 30 个测试身份）与单样本（\texttt{000299}）跨模态 EigenCAM 显著性热图。
 
 在定性观察层面，图 B-2 显示多数测试身份在特征空间中形成了可辨识的紧凑簇，同时亦存在个别身份受跨视角或低照度外观突变影响而分裂为多个子簇的现象；图 B-3 则直观呈现了 RGB、NIR 与 TIR 三路图像在不同人体区域的激活重心差异。遵循本文证据边界原则，两幅图件对应的历史具体检查点哈希尚待与第 3 章主表逐一核绑，且 t-SNE 受超参与随机投影影响、EigenCAM 缺少反事实干预检验，故两图严格作为定性辅证收录于本附录，不替代受控定量消融。
 

@@ -1572,9 +1572,9 @@ Underfull \hbox (badness 10000) detected at line 97
 
 
 ]
-Underfull \hbox (badness 1348) in paragraph at lines 21--22
-\TU/TimesNewRoman(0)/m/n/12 means, proving offset-preserving permutation invari
-ance and 16-phase nesting and
+Underfull \hbox (badness 3815) in paragraph at lines 23--24
+\TU/TimesNewRoman(0)/m/n/12 (CMTF/IMSG). Under the data processing inequality, 
+zero-leakage text satisfies
  []
 
 
@@ -1594,7 +1594,7 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 ]
 [5]
 LaTeX Font Info:    Font shape `TU/Consolas(0)/m/n' will be
-(Font)              scaled to size 10.59953pt on input line 91.
+(Font)              scaled to size 10.59953pt on input line 90.
 
 Package fontspec Info: Font family 'simsun.ttc(1)' created for font
 (fontspec)             'simsun.ttc' with options [Script={CJK},Path={./}].
@@ -1616,9 +1616,9 @@ Package fontspec Info: Font family 'simsun.ttc(1)' created for font
 (fontspec)             - 'bold italic small caps'  (b/scit) with NFSS spec.: 
 
 LaTeX Font Info:    Font shape `TU/Consolas(0)/m/n' will be
-(Font)              scaled to size 10.56006pt on input line 91.
+(Font)              scaled to size 10.56006pt on input line 90.
 LaTeX Font Info:    Font shape `TU/Consolas(0)/m/n' will be
-(Font)              scaled to size 11.00006pt on input line 91.
+(Font)              scaled to size 11.00006pt on input line 90.
 )
 \tf@toc=\write5
 \openout5 = `main.toc'.
@@ -1657,7 +1657,7 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [5]
 LaTeX Font Info:    Font shape `TU/Consolas(0)/m/n' will be
-(Font)              scaled to size 7.94965pt on input line 85.
+(Font)              scaled to size 7.94965pt on input line 83.
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
@@ -1666,7 +1666,7 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 第2章
 
 Underfull \hbox (badness 1184) in paragraph at lines 12--13
-[]\TU/simsun.ttc(1)/m/n/12 在 三 谱 联 合 目 标 重 识 别 设 定 中，|  每 条 观 测 由 同 步 配 对 的 三 谱
+[]\TU/simsun.ttc(1)/m/n/12 在 多 模 态 目 标 重 识 别 设 定 中，|  每 条 观 测 由 同 步 配 对 的 多 模 态
  图 像 $[] []
  []
 
@@ -1676,12 +1676,6 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
  [8
 
 ]
-Underfull \hbox (badness 3758) in paragraph at lines 49--50
-[]\TU/simsun.ttc(1)/m/n/12 可 见，|  三 谱 基 准 在 目 标 形 态 与 过 滤 规 则 上 的 差 异 直 接 决 定 指
- 标 语 义：|
- []
-
-
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [9]
@@ -1694,6 +1688,10 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [12]
+
+LaTeX Warning: Float too large for page by 57.08875pt on input line 140.
+
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [13]
@@ -1724,15 +1722,25 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [22]
+Underfull \hbox (badness 1622) in paragraph at lines 72--73
+[]\TU/simsun.ttc(0)/b/n/12 样 本 条 件 门 控 网 络  |（\TU/TimesNewRoman(0)/b/n/12 Sampl
+e-Conditional Gating Network\TU/simsun.ttc(0)/b/n/12 ） 。|  \TU/simsun.ttc(1)/m/
+n/12 为 实 现 尺
+ []
+
+
+Underfull \hbox (badness 2302) in paragraph at lines 72--73
+\TU/simsun.ttc(1)/m/n/12 度 权 重 的 逐 样 本 自 适 应 调 节，|  门 控 网 络 $[][][][]$ 以 全 部 尺 
+度 摘 要 的 拼 接 向 量
+ []
+
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [23]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [24]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [25]
 LaTeX Font Info:    Calculating math sizes for size <10.53925> on input line 14
 0.
 LaTeX Font Info:    Font shape `TU/latinmodern-math.otf(2)/m/n' will be
@@ -1752,6 +1760,15 @@ LaTeX Font Info:    Font shape `TU/Consolas(0)/m/n' will be
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
+ [25]
+Underfull \hbox (badness 1342) in paragraph at lines 181--182
+[]\TU/simsun.ttc(1)/m/n/12 考 虑 任 意 单 一 模 态  |（为 简 洁 省 去 上 标 $[][][]$）|  的 固 定 局
+ 部 特 征 序 列 $[] []
+ []
+
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
  [26]
 [27]
 Underfull \vbox (badness 10000) has occurred while \output is active []
@@ -1760,6 +1777,9 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [29]
+LaTeX Font Info:    Font shape `TU/Consolas(0)/b/n' will be
+(Font)              scaled to size 10.56006pt on input line 249.
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [30]
@@ -1769,29 +1789,32 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [32]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [33]
 File: figures/fig3_2_replay_peak_vs_final.pdf Graphic file (type pdf)
 <use figures/fig3_2_replay_peak_vs_final.pdf>
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [34]
-LaTeX Font Info:    Font shape `TU/Consolas(0)/b/n' will be
-(Font)              scaled to size 10.56006pt on input line 334.
-
+ [33]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [35])
-(chapters/ch04_semantic_guidance [36]
+ [34])
+(chapters/ch04_semantic_guidance [35]
 第4章
 
+Underfull \hbox (badness 3690) in paragraph at lines 14--15
+[]\TU/simsun.ttc(1)/m/n/12 设 目 标 真 实 身 份 为 随 机 变 量 $[]$，|  当 前 允 许 观 测 的 配 对 多 
+模 态 图 像 为
+ []
+
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [37
+ [36
 
 ]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [37]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [38]
@@ -1801,10 +1824,9 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [40]
-Underfull \hbox (badness 1033) in paragraph at lines 78--79
-\TU/simsun.ttc(1)/m/n/12 残 差 引 导  |（归 档 配 置 可 见 \TU/Consolas(0)/m/n/12 USE_MODA
-L_GUIDANCE=True\TU/simsun.ttc(1)/m/n/12 、| \TU/Consolas(0)/m/n/12 GUIDANCE_RESI
-DUAL=True\TU/simsun.ttc(1)/m/n/12 、|
+Overfull \hbox (11.9279pt too wide) in paragraph at lines 101--102
+[]\TU/simsun.ttc(0)/b/n/12 配 置 驱 动 的 文 本 字 典 接 口\TU/simsun.ttc(1)/m/n/12 ：|  当 
+运 行 配 置 启 用 \TU/Consolas(0)/m/n/12 DATASETS.USE_TEXT_FEATURES=True
  []
 
 
@@ -1814,16 +1836,16 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [42]
+LaTeX Font Info:    Font shape `TU/Consolas(0)/b/n' will be
+(Font)              scaled to size 9.27458pt on input line 180.
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [43]
-LaTeX Font Info:    Font shape `TU/Consolas(0)/b/n' will be
-(Font)              scaled to size 9.27458pt on input line 179.
-
+[44]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [44]
-[45]
+ [45]
 File: figures/fig4_2a_rgbnt201_000279_top10.png Graphic file (type bmp)
 <figures/fig4_2a_rgbnt201_000279_top10.png>
 File: figures/fig4_2b_rgbnt100_000598_top10.png Graphic file (type bmp)
@@ -1832,68 +1854,49 @@ File: figures/fig4_2b_rgbnt100_000598_top10.png Graphic file (type bmp)
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [46]
-[47]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [48]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [49])
-(chapters/ch05_visualization_system [50]
+ [47])
+(chapters/ch05_visualization_system [48]
 第5章
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [51
+ [49
 
 ]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [52]
+ [50]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [53]
+ [51]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [52]
+[53]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [54]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [55]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [56]
-Underfull \hbox (badness 4505) in paragraph at lines 111--112
-[]\TU/simsun.ttc(1)/m/n/12 结 果 对 照 面 板 \TU/Consolas(0)/m/n/12 ResultPanel.tsx \
-TU/simsun.ttc(1)/m/n/12 订 阅 全 局 仓 库 中 的 \TU/Consolas(0)/m/n/12 target \TU/simsu
-n.ttc(1)/m/n/12 与 \TU/Consolas(0)/m/n/12 query-
- []
-
-
-Underfull \hbox (badness 3646) in paragraph at lines 111--112
-\TU/Consolas(0)/m/n/12 Modality\TU/simsun.ttc(1)/m/n/12 ，|  同 时 在 本 地 维 护 检 索 档
- 位 \TU/Consolas(0)/m/n/12 selectedMetric |\TU/simsun.ttc(1)/m/n/12 （默 认 \TU/Con
-solas(0)/m/n/12 'rank1'\TU/simsun.ttc(1)/m/n/12 ，|  可 选
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 114--115
+Underfull \hbox (badness 10000) in paragraph at lines 110--111
 []\TU/Consolas(0)/m/n/10.53925 http://localhost:8001/api/rank_image/${target.ta
 rgetId}/${queryModality
  []
 
+[55]
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-Underfull \hbox (badness 5274) in paragraph at lines 119--120
-\TU/Consolas(0)/m/n/12 BaseHTTPRequestHandler\TU/simsun.ttc(1)/m/n/12 ，|  由 单 线
- 程 同 步 \TU/Consolas(0)/m/n/12 HTTPServer(('127.0.0.1', 8001),
+ [56]
+Underfull \hbox (badness 1107) in paragraph at lines 147--148
+[]\TU/simsun.ttc(0)/b/n/12 运 行 环 境 与 只 读 隔 离 配 置。|  \TU/simsun.ttc(1)/m/n/12 验 
+收 平 台 为 \TU/TimesNewRoman(0)/m/n/12 Windows 11 \TU/simsun.ttc(1)/m/n/12 家 庭 版  
+|（内 核 版 本
  []
 
-[57]
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [58]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [59]
+ [57]
 File: figures/fig5_3a_rank5_optimized.png Graphic file (type bmp)
 <figures/fig5_3a_rank5_optimized.png>
 File: figures/fig5_3b_rank1_baseline.png Graphic file (type bmp)
@@ -1901,29 +1904,26 @@ File: figures/fig5_3b_rank1_baseline.png Graphic file (type bmp)
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [60]
-[61] [62]
+ [58]
+[59] [60]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [63]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [64])
-(chapters/ch06_conclusion [65]
+ [61])
+(chapters/ch06_conclusion [62]
 第6章
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [66
+ [63
 
 ]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [67]
+ [64]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [68])
-(main.bbl [69]
+ [65])
+(main.bbl [66]
 LaTeX Font Info:    Font shape `TU/latinmodern-math.otf(2)/m/n' will be
 (Font)              scaled to size 12.04628pt on input line 20.
 LaTeX Font Info:    Font shape `TU/latinmodern-math.otf(3)/m/n' will be
@@ -1937,19 +1937,19 @@ Underfull \hbox (badness 1009) in paragraph at lines 45--50
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [70
+ [67
 
 ]
-Underfull \hbox (badness 1275) in paragraph at lines 178--185
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [68]
+Underfull \hbox (badness 1275) in paragraph at lines 193--200
 \TU/TimesNewRoman(0)/m/n/12.045 and Spectral Energy Alignment for Multi-modal O
 bject Re-Identification[C]//
  []
 
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [71]
-Underfull \hbox (badness 1436) in paragraph at lines 227--234
+Underfull \hbox (badness 1436) in paragraph at lines 242--249
 \TU/TimesNewRoman(0)/m/n/12.045 Mixture-of-Experts[C]//Proceedings of Machine L
 earning Research: Vol. 267
  []
@@ -1957,13 +1957,16 @@ earning Research: Vol. 267
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [72]
+ [69]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [73])
-(chapters/app_a_replay_table [74]
+ [70]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [71])
+(chapters/app_a_replay_table [72]
 附录 A
-) (chapters/app_b_qualitative [75
+) (chapters/app_b_qualitative [73
 
 ]
 附录 B
@@ -1972,7 +1975,7 @@ File: figures/appB_1_msvr310_000002_top10.png Graphic file (type bmp)
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [76
+ [74
 
 ]
 File: figures/appB_2_tsne_multiview.png Graphic file (type bmp)
@@ -1983,7 +1986,7 @@ File: figures/appB_3_eigencam_000299.png Graphic file (type bmp)
 
 LaTeX Warning: Float too large for page by 214.52312pt on input line 42.
 
-) (chapters/app_c_engineering [77] [78]
+) (chapters/app_c_engineering [75] [76]
 附录 C
 File: figures/appC_1_rank10_missing.png Graphic file (type bmp)
 <figures/appC_1_rank10_missing.png>
@@ -1992,10 +1995,10 @@ LaTeX Font Info:    Font shape `TU/Consolas(0)/b/n' will be
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [79
+ [77
 
 ])
-[80] [81] (chapters/publications) (chapters/acknowledgements [82
+[78] [79] (chapters/publications) (chapters/acknowledgements [80
 
 
 ]
@@ -2004,13 +2007,13 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                \hskip 12.0pt
 (hyperref)                replaced by space on input line 4.
 
-) [83
+) [81
 
 ] (main.aux)
 
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 02922E4DC73C67DC8EF8DCFC59112A66;19438.
+(rerunfilecheck)             Checksum: DA228D9E96812682777BED65E56E1A17;18972.
  )
-Output written on main.xdv (95 pages, 1918048 bytes).
+Output written on main.xdv (93 pages, 1899824 bytes).

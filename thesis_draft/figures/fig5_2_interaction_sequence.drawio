@@ -4,13 +4,13 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="fig_title" value="&lt;b&gt;身份 000258 三谱抽样、双通道图件拉取、档位切换与缺件恢复交互时序图&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;font-weight:normal;color:#475569;&quot;&gt;涵盖 EV2 三谱代理加载、EV3 双角色直连 PNG、EV4 Top-10 缺件 404 回退恢复及 EV6 模拟检索隔离边界&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=15;fontColor=#0F172A;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+        <mxCell id="fig_title" value="&lt;b&gt;身份 000258 多模态抽样、双通道图件拉取、档位切换与缺件恢复交互时序图&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;font-weight:normal;color:#475569;&quot;&gt;涵盖 EV2 多模态图像代理加载、EV3 双角色直连 PNG、EV4 Top-10 缺件 404 回退恢复及 EV6 模拟检索隔离边界&lt;/span&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=15;fontColor=#0F172A;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
           <mxGeometry x="20" y="12" width="1320" height="44" as="geometry" />
         </mxCell>
         <mxCell id="st1_bg" value="" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F8FBFE;strokeColor=#2B5B84;strokeWidth=1.2;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
           <mxGeometry x="20" y="126" width="1320" height="422" as="geometry" />
         </mxCell>
-        <mxCell id="st1_lbl" value="&lt;b&gt;阶段一 · 三谱随机抽样、双通道正常加载与双角色 / 档位对照（用例 PID = 000258 · EV2 / EV3 VERIFIED）&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=2;spacingTop=2;spacingBottom=2;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="st1_lbl" value="&lt;b&gt;阶段一 · 多模态随机抽样、双通道正常加载与双角色 / 档位对照（用例 PID = 000258 · EV2 / EV3 VERIFIED）&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#2B5B84;strokeWidth=1;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=2;spacingTop=2;spacingBottom=2;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
           <mxGeometry x="30" y="130" width="720" height="24" as="geometry" />
         </mxCell>
         <mxCell id="st2_bg" value="" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFF8F8;strokeColor=#B83B3B;strokeWidth=1.2;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#1A2B3C;fontStyle=0;align=center;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
@@ -208,7 +208,7 @@
             <mxPoint x="365" y="834" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_ev6" value="&lt;b&gt;[EV5 / EV6 工程边界隔离声明]&lt;/b&gt;&amp;nbsp;&amp;nbsp;① 前端「进行检索」按钮（Home.tsx 本地 setTimeout 约 2,056 ms 假进度）、训练演示按钮及目标面板谱段单选框均仅改前端内存状态，期间发出 &lt;b&gt;0 条 HTTP 请求&lt;/b&gt;且不触发排名 PNG 重拉，&lt;b&gt;未纳入上方主请求链&lt;/b&gt;；② 身份 000258 历史摘要含 15 条查询帧，样本键投影至 PID 图件键仅保证同身份归属，不保证目标区抽中帧与复合图查询帧为同一帧。" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F7FA;strokeColor=#64748B;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.6;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+        <mxCell id="seq_ev6" value="&lt;b&gt;[EV5 / EV6 工程边界隔离声明]&lt;/b&gt;&amp;nbsp;&amp;nbsp;① 前端「进行检索」按钮（Home.tsx 本地 setTimeout 约 2,056 ms 假进度）、训练演示按钮及目标面板模态单选框均仅改前端内存状态，期间发出 &lt;b&gt;0 条 HTTP 请求&lt;/b&gt;且不触发排名 PNG 重拉，&lt;b&gt;未纳入上方主请求链&lt;/b&gt;；② 身份 000258 历史摘要含 15 条查询帧，样本键投影至 PID 图件键仅保证同身份归属，不保证目标区抽中帧与复合图查询帧为同一帧。" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F7FA;strokeColor=#64748B;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;fontSize=10.6;fontColor=#1A2B3C;fontStyle=0;align=left;verticalAlign=middle;spacing=6;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
           <mxGeometry x="20" y="866" width="1320" height="66" as="geometry" />
         </mxCell>
       </root>
