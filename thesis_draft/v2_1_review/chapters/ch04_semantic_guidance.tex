@@ -1,0 +1,255 @@
+%!TEX encoding = UTF-8 Unicode
+% 自动同步自 thesis_draft/chapters/ch04_semantic_guidance.md
+
+\chapter{基于语义引导的跨模态融合方法}\label{ch:4}
+
+本章研究如何将图像派生的语言属性接入多模态检索。首先构建分谱文本缓存，再介绍聚合后的训练侧融合与聚合前的检索侧引导。实验报告三个数据集的配置与验证结果，并用 MSVR310 同批次对照分析仅文本和联合设置的差异。
+
+\section{研究动机与语义表征构建}\label{sec:4-1}
+
+\subsection{语义引导的理论前提与效用约束}\label{sec:4-1-1}
+
+文本描述可为压缩后的视觉特征提供互补的属性表达。现有视觉语言模型能够将目标外观转换成自然语言~\cite{wang2024qwen2vl,li2023blip2,liu2023llava}。本节用条件互信息说明文本补充身份线索所需的条件~\cite{cover2006elements}。
+
+设真实身份为 $Y$，同一样本的三谱图像为 $X=(I^{(R)},I^{(N)},I^{(T)})$，派生的描述为 $T=\{T^{(R)},T^{(N)},T^{(T)}\}$。当固定生成器只依据 $X$ 及与身份条件独立的随机性生成描述时，有马尔可夫关系 $Y\to X\to T$。这一生成条件给出：
+
+\begin{equation}\label{eq:4-1}
+I(Y;\, T \mid X) = 0
+\end{equation}
+
+在式~\eqref{eq:4-1} 的生成条件下，令视觉表示为 $Z=f_\theta(X)$。由于 $Z$ 是图像的变换，数据处理不等式给出 $I(Y;Z)\le I(Y;X)$。文本对给定 $Z$ 后的身份不确定性是否还有贡献，可由下式定义：
+
+\begin{equation}\label{eq:4-2}
+I(Y;\, T \mid Z) = H(Y \mid Z) - H(Y \mid Z,T) \ge 0 .
+\end{equation}
+
+当文本在给定 $Z$ 后仍提供额外的身份信息时，式~\eqref{eq:4-2}严格大于零。这为语义残差提供了可检验的设计动机。具体到检索任务，文本的作用取决于它表达的属性及其与视觉表示的关系。
+
+\begin{enumerate}
+\item \textbf{描述的区分性。} 正确描述目标类别或颜色未必足以区分身份。当多辆车共享“黑色轿车”等描述时，文本对排序提供的额外线索有限。细粒度车辆检索已有研究关注描述冗余及冗余文本的调节~\cite{li2026next,peng2026dgvr,ding2026ctrl}。
+\item \textbf{属性的可观测性。} 可见光更常支持颜色和纹理描述，近红外和热红外提供不同的明暗结构与热轮廓。借用不可见的属性可能引入错误语义，因此描述内容应与成像模态相符。
+\item \textbf{观测范围。} 本文将第 $i$ 个样本的生成输入限定为其自身配对图像：
+\begin{equation}\label{eq:4-3}
+\mathcal{O}_{\text{allow}}(i) = \left\{\left(I_i^{(R)},\, I_i^{(N)},\, I_i^{(T)}\right)\right\}
+\end{equation}
+
+\end{enumerate}
+
+式~\eqref{eq:4-3}给出了评估采用的样本级生成条件。缓存按划分和模态组织；历史缓存的生成提示、逐键覆盖及检查点版本仍需随复现材料核对。
+
+\subsection{模态独立文本生成与离线特征缓存机制}\label{sec:4-1-2}
+
+现有视觉语言重识别研究主要沿着两条技术路径演进：一类是以 CLIP-ReID\cite{li2023clipreid}、TVI-LFM\cite{hu2024tvilfm} 与 ICPL-ReID\cite{li2026icpl} 为代表的隐式可学习提示方案；另一类是以 IDEA\cite{wang2025idea}、NEXT\cite{li2026next} 与 DSGM\cite{zhou2026dsgm} 为代表的显式文本描述引导方案。考虑到 RGB、NIR 与 TIR 三种模态在色彩、反射结构与热辐射形态上高度异构，若对三种模态强行共用同一句全局描述，往往会丢失模态特有的可见属性差异。因此，本章采用\textbf{模态独立文本表征策略}：针对 RGB、NIR 与 TIR 图像分别生成独立描述 $T^{(R)}$、$T^{(N)}$、$T^{(T)}$，并在文本前端附加对应的模态语义前缀以区分语义子空间，使不同模态的语言描述与其物理可观测内容严格匹配。
+
+为减少运行时开销，文本生成和编码在离线阶段完成。描述按数据划分和模态存为 JSON，冻结的 CLIP 文本编码器将描述向量保存在对应的 \texttt{.pt} 文件中。运行时按样本键及模态索引载入文本特征：
+
+\begin{equation}\label{eq:4-4}
+\mathcal{M}_{\text{cache}}:\; (\text{sample\_key},\, m) \longmapsto t^{(m)} \in \mathbb{R}^{D_t}, \quad m \in \{R, N, T\}
+\end{equation}
+
+式~\eqref{eq:4-4}定义文本缓存的样本键和模态键。数据加载器将匹配的文本向量作为字典交给模型前向。
+
+在数据集资产组织上，RGBNT201\cite{zheng2021pfnet}、RGBNT100\cite{li2020rgbnt100} 与 MSVR310\cite{zheng2023msvr310} 三大多模态基准均配套构建了完整的离线文本缓存，每套基准包含 6 份按划分与模态组织的 JSON 描述文件（训练/测试 $\times$ RGB/NI/TI）及 6 份对应的 \texttt{.pt} 编码特征文件。具体条目规模统计如下：行人基准 \textbf{RGBNT201 每模态含训练 3,951 条、测试 836 条}；车辆基准 \textbf{RGBNT100 每模态含训练 8,675 条、测试 8,575 条}；跨时段复杂场景车辆基准 \textbf{MSVR310 每模态含训练 1,032 条、测试（图库侧）1,055 条}，为后续跨基准多场景语义融合实验提供了统一的数据输入基础。
+
+\section{两阶段语义引导的跨模态融合框架}\label{sec:4-2}
+
+语义信息通过两个位置进入视觉流程。CMTF 在 AAM 聚合之后融合文字和联合视觉表示，IMSG 在聚合之前对送入 AAM 的特征提供文字引导。图~\ref{fig:4-1} 展示缓存入口及两个阶段的设计接口。
+
+\subsection{训练期聚合后跨模态文本融合（CMTF）}\label{sec:4-2-1}
+
+\textbf{设计动机。} 共享视觉骨干与 AAM 输出联合表示 $F_{\text{AAM}}$。在这个位置加入文本，可以直接作用于接受身份分类和度量学习监督的表示，同时保留上游图块扫描结构。
+
+\textbf{融合接口。} CMTF 的设计以分谱文本适配器将离线向量映射到联合表示空间，再以加权残差并入视觉表示。聚合后接口可写为：
+
+\begin{equation}\label{eq:4-5}
+F_{\text{train}} = \Phi_{\text{CMTF}}\!\left(F_{\text{AAM}},\, \left\{t^{(R)}, t^{(N)}, t^{(T)}\right\};\, \lambda_{\text{text}}\right)
+\end{equation}
+
+式~\eqref{eq:4-5} 中，$\lambda_{\text{text}} > 0$ 为控制文本注入强度的融合残差权重（对应配置项 \texttt{TEXT\_\allowbreak{}FUSION\_\allowbreak{}WEIGHT}，实验考察区间覆盖 \texttt{0.3}、\texttt{0.1}、\texttt{0.05}、\texttt{0.03} 与 \texttt{0.005}），$\Phi_{\text{CMTF}}(\cdot)$ 表示分模态语义投影适配与聚合后融合算子。融合后的高层特征 $F_{\text{train}}$ 接入 BNNeck 与身份/三元组联合损失，通过反向传播对上游多模态特征分布施加温和的语义正则化。
+
+\textbf{微调设置。} 在 Stage2-Text 记录中，语义分支承接已有模型进行小学习率微调。将文本放在聚合后是一种结构选择，使其能够针对联合表示工作。相比 IDEA 的编码前文本注入和 NEXT 的文本调制路由，本文从 AAM 聚合位置刻画语义接入~\cite{wang2025idea,li2026next}。不同训练阶段的验证结果见表~\ref{tab:4-1}。
+
+\subsection{检索期聚合前模态语义引导（IMSG）}\label{sec:4-2-2}
+
+\textbf{设计动机。} 低照度等因素可能使单一模态的身份线索变弱。IMSG 设计在 AAM 聚合前引入离线文本残差，使语义特征能在跨模态交互开始前进入视觉表示~\cite{wang2025idea,li2026icpl,zhou2026inspi}。
+
+\textbf{引导接口。} 记 $X^{(m)}$ 为模态 $m$ 的视觉特征，$q^{(m)}$ 为该引导调用接收的文本表示。$q^{(m)}$ 从式~\eqref{eq:4-4}的缓存向量中依据模型版本取用。配置中的模态引导开关、残差缩放与视觉/文本归一化用于定义聚合前的校正位置：
+
+\begin{equation}\label{eq:4-6}
+\tilde{X}^{(m)}_{\text{sem}} = \Psi_{\text{IMSG}}\!\left(X^{(m)},\, q^{(m)};\, \alpha_{\text{sem}}\right), \quad m \in \{R,N,T\} .
+\end{equation}
+
+式~\eqref{eq:4-6}中，$\alpha_{\text{sem}}$ 表示残差缩放，$\Psi_{\text{IMSG}}$ 表示归一化及语义残差计算。$q^{(m)}$ 的上标标识所引导的视觉支路；图~\ref{fig:4-1} 的虚线表示设计接口，实际文本取键随检查点对应的实现记录核对。
+
+\begin{figure}[htbp]
+\centering
+\hnuDrawioGraphic{fig4_1_semantic_guidance_architecture}{0.96\textwidth}{图 4-1 基于语义引导的跨模态融合框架与 CMTF/IMSG 两阶段机制图}
+\caption{基于语义引导的跨模态融合框架与 CMTF/IMSG 两阶段机制图}
+\label{fig:4-1}
+\hnuFigNote{（a）三谱描述离线编码后按样本键及模态缓存，前向以文本字典接入。（b）训练侧在 AAM 聚合后设计 CMTF。（c）检索侧在 AAM 聚合前设计 IMSG。虚线标明阶段设计接口。视觉侧 MS-MoE 可配置，RGBNT100 正式微调配置关闭该分支。}
+\end{figure}
+
+聚合前引导适合表达能在不同谱图像中补充的外观线索，外观近似时也可能放大通用描述造成的混淆。这些是语义接入方式的解释路径，下面结合历史配置观察实际排序和指标变化。
+
+\section{训练策略与多模块协同配置分析}\label{sec:4-3}
+
+\subsection{数据加载接口与两阶段参数微调策略}\label{sec:4-3-1}
+
+模型通过配置开关控制文本输入、融合权重与参数更新范围。
+
+\begin{enumerate}
+\item \textbf{文本输入。} 启用文本特征后，数据加载器按式~\eqref{eq:4-4}形成 RGB、NIR、TIR 文本字典，并作为 \texttt{text\_\allowbreak{}features} 传给前向。
+\item \textbf{语义微调。} Stage2-Text 承接已有模型，冻结视觉编码和 AAM 主体，并开放文本适配器及模态引导模块。相应 RGBNT201 和 RGBNT100 日志均记录 31 个可训练语义参数张量，初始学习率分别为 $10^{-5}$ 和 $5\times10^{-6}$。
+\item \textbf{跨阶段弹性权重加载机制}：为兼容不同基准在第一阶段与第二阶段之间切换视觉 MoE 开关或调整专家隐藏维度的实验需求，加载器按键名与张量形状执行部分匹配加载，并实时记录成功载入与跳过的参数键数量，确保跨阶段实验配置演进清晰可追溯。
+\end{enumerate}
+
+\subsection{与视觉增强模块的协同配置与交互建模}\label{sec:4-3-2}
+
+三个数据集的归档给出了三种视觉与语义配置。在 RGBNT201 和 MSVR310 中，正式选用的语义配置同时启用视觉增强；RGBNT100 的所选语义微调关闭视觉 MoE。
+
+\begin{itemize}
+\item \textbf{MSVR310。} 同时开启尺度 \texttt{[8,16]} 的视觉 MoE、0.005 的文本融合权重以及模态引导。日志在第 30 轮记录的两专家权重为 \texttt{[0.510, 0.490]}。
+\item \textbf{RGBNT201。} 三尺度 \texttt{[4,8,16]} 视觉底座承接 Stage2-Text 语义微调，所选配置的融合权重为 0.05。
+\item \textbf{RGBNT100。} 所选 Stage2-Text 配置关闭视觉 MoE，加载初始化时跳过相应参数键；融合权重为 0.03。
+\end{itemize}
+
+若要检验两模块的交互，可在同一初始化与训练协议下设计四格对照。记基线、仅视觉增强、仅语义引导和联合配置的结果分别为 $Y_{00}$、$Y_{10}$、$Y_{01}$ 与 $Y_{11}$，交互量定义为：
+
+\begin{equation}\label{eq:4-7}
+\Delta_{\text{int}} = Y_{11} - Y_{10} - Y_{01} + Y_{00}
+\end{equation}
+
+式~\eqref{eq:4-7}给出了后续配对实验的比较量。MSVR310 现有批次包含基线、两种仅文本配置和联合配置，缺少仅视觉增强的对齐运行。本文用现有四次运行的固定轮指标描述配置差异。
+
+\section{实验结果与多场景效用分析}\label{sec:4-4}
+
+\subsection{多数据集基准实验与训练策略演进}\label{sec:4-4-1}
+
+为系统检验语义引导跨模态融合方法在不同目标形态（行人 vs 车辆）与场景复杂度下的表现，本节在 RGBNT201、RGBNT100 与 MSVR310 三大主流多模态基准上汇总各训练阶段与融合权重的验证结果。所有指标均统一按\textbf{训练期间验证集最佳轮}口径汇报，如实呈现从早期大权重从零训练向两阶段小权重微调演进的完整轨迹（表~\ref{tab:4-1}）。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\caption{三大基准数据集语义引导跨模态融合配置演进与训练期间最佳验证结果表}
+\label{tab:4-1}
+\begin{tabularx}{\textwidth}{Y{2.8cm} L C{1.0cm} C{2.3cm} C{1.3cm} Y{2.8cm}}
+\toprule
+\textbf{数据集与实验配置编号} & \textbf{训练策略与关键配置} & \textbf{最佳轮} & \textbf{最佳 mAP / 同轮 Rank-1（\%）} & \textbf{日志 mAP（\%）} & \textbf{初始化与配置演进说明} \\
+\midrule
+\multicolumn{6}{l}{\textbf{RGBNT201}（行人，$256 \times 128$）} \\
+\midrule
+\texttt{Archive-201-Early60} & 早期语义探索配置（60 轮计划，至第 48 轮） & 25 & 75.5 / 78.2 & 75.5 & 早期探索基线记录 \\
+\texttt{Archive-201-Joint} & 从零 60 轮联合，\texttt{[4, 8, 16]} MoE + 文本 \texttt{0.3} & 40 & 77.58 / 80.4 & 77.6 & 大权重从零联合训练 \\
+\texttt{Archive-201-S2MoE} & Stage2-MoE，\texttt{[4, 8, 16]} MoE + 文本 \texttt{0.3} & 6 & 80.49 / 84.6 & 80.5 & 继自早期语义检查点（78.87\%）；微调初始化源 \\
+\textbf{\texttt{Archive-201-S2Text-005}} & \textbf{Stage2-Text，\texttt{[4, 8, 16]} MoE + 文本 \texttt{0.05} + 引导} & \textbf{16} & \textbf{80.69 / 84.2} & \textbf{80.7} & \textbf{继自 \texttt{S2MoE}（载 671 跳 9）；关联图 4-2（a）} \\
+\texttt{Archive-201-S2Text-010} & Stage2-Text，\texttt{[4, 8, 16]} MoE + 文本 \texttt{0.1} + 引导 & 16 & 80.69 / 84.2 & 80.7 & 继自 \texttt{S2MoE}；独立权重对照 \\
+\texttt{Archive-201-S2Head-005} & Stage2-Text，文本 \texttt{0.05}（\texttt{text\_\allowbreak{}head} 变体） & 12 & 80.68 / 84.1 & 80.7 & 继自 \texttt{S2MoE}；适配头变体参照 \\
+\midrule
+\multicolumn{6}{l}{\textbf{RGBNT100}（车辆，$128 \times 256$）} \\
+\midrule
+\texttt{Archive-100-VisInit} & 纯视觉双尺度 \texttt{[8, 16]}，文本关闭 & 12 & 86.22 / 96.5 & 86.2 & 语义微调初始化源 \\
+\textbf{\texttt{Archive-100-S2Text-003}} & \textbf{Stage2-Text，文本 \texttt{0.03} + 引导（关视觉 MoE）} & \textbf{16} & \textbf{86.32 / 96.6} & \textbf{86.3} & \textbf{继自 \texttt{VisInit}（载 615 跳 28）；关联图 4-2（b）} \\
+\midrule
+\multicolumn{6}{l}{\textbf{MSVR310}（跨场景车辆，$128 \times 256$）} \\
+\midrule
+\textbf{\texttt{Archive-MSVR-Joint}} & \textbf{双尺度 \texttt{[8, 16]} MoE + 文本 \texttt{0.005} + 引导联合} & \textbf{30} & \textbf{45.54 / 62.6} & \textbf{45.5} & \textbf{60 轮标准联合训练；关联附录 B 案例} \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{表中全部指标均为训练期间验证集最佳轮读数（两位小数 mAP 源自最佳轮保存事件，原始日志打印为一位小数，表中并列保留以保一致）；三库分辨率、批量与评估协议各异，不作跨库横向对比。另有一条早期 5 轮快速联通性校验记录（RGBNT201 上 66.8\% / 71.8\%）仅作流程验证，不计入正式对照。}
+\end{table}
+
+表~\ref{tab:4-1} 汇总训练阶段、融合系数和对应的最佳验证轮。所选 RGBNT201、RGBNT100 和 MSVR310 配置分别达到 80.69\% / 84.2\%、86.32\% / 96.6\% 和 45.54\% / 62.6\%（mAP / Rank-1）。
+
+\begin{enumerate}
+\item \textbf{RGBNT201 的阶段演进。} 融合权重为 0.3 的早期联合运行达 77.58\% / 80.4\%。Stage2-Text 的 0.05 和 0.1 均在第 16 轮达 80.69\% / 84.2\%。两者的峰值持平，本文所示图集对应 0.05 运行。
+\item \textbf{RGBNT100 与 MSVR310 的配置差异。} RGBNT100 的所选微调采用 0.03 且关闭视觉 MoE，MSVR310 的所选联合运行采用 0.005 并启用双尺度视觉 MoE。
+\item \textbf{初始化和训练口径。} RGBNT201 的微调随阶段更改了批量、采样和专家隐藏维，匹配载入 671 项；RGBNT100 匹配载入 615 项。表中的成绩反映各自运行配置及训练阶段。
+\end{enumerate}
+
+\subsection{跨场景正负对照与语义效用条件分析（MSVR310）}\label{sec:4-4-2}
+
+表~\ref{tab:4-2} 对照 MSVR310 同批次的四次运行。四组均采用 60 轮、种子 1111、批量 64、每身份 4 张、初始学习率 $3.5\times10^{-4}$ 并每五轮验证。表中同时列出峰值、第 30 轮与第 60 轮结果。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{MSVR310 同批次跨模态语义融合正负对照结果表（统一 60 轮、seed 1111、batch 64、$K=4$、LR \texttt{3.5e-4}）}
+\label{tab:4-2}
+\begin{tabularx}{\textwidth}{L C{1.0cm} C{2.1cm} C{2.1cm} C{2.1cm} C{1.8cm}}
+\toprule
+\textbf{实验编号与配置方案} & \textbf{最佳轮} & \textbf{最佳轮 mAP / Rank-1（\%）} & \textbf{固定第 30 轮 mAP / Rank-1（\%）} & \textbf{固定第 60 轮 mAP / Rank-1（\%）} & \textbf{相对基线第 30 轮差值（pp）} \\
+\midrule
+\texttt{Archive-MSVR-Base}（基线，关视觉 MoE、关文本） & 30 & 40.95 / 59.1 & 41.0 / 59.1 & 39.6 / 53.5 & — \\
+\texttt{Archive-MSVR-Text003}（仅文本 \texttt{0.03} + 引导，关视觉 MoE） & 30 & 38.32 / 56.2 & 38.3 / 56.2 & 35.9 / 50.6 & $-$2.7 / $-$2.9 \\
+\texttt{Archive-MSVR-Text0005}（仅文本 \texttt{0.005} + 引导，关视觉 MoE） & 25 & 38.53 / 53.5 & 36.2 / 53.1 & 36.5 / 51.1 & $-$4.8 / $-$6.0 \\
+\texttt{Archive-MSVR-Joint}（视觉 \texttt{[8, 16]} MoE + 文本 \texttt{0.005} + 引导） & 30 & 45.54 / 62.6 & 45.5 / 62.6 & 43.2 / 57.5 & +4.5 / +3.5 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{各运行最佳轮 mAP 两位小数来自最佳保存事件，第 30 轮与第 60 轮统一采用原始日志一位小数计算百分点（pp）差值；本批次尚缺同条件“仅视觉 MoE”单臂与多种子重复。}
+\end{table}
+
+
+第 30 轮的结果分别展示了仅文本配置的下降和视觉与文本联合配置的上升。
+
+\begin{itemize}
+\item \textbf{仅文本配置。} 权重为 0.03 和 0.005 时，mAP 分别为 38.3\% 和 36.2\%，较基线 41.0\% 低 2.7 和 4.8 个百分点。第 60 轮两组仍低于基线。通用车辆描述重叠、文本与视觉表征的匹配程度均可作为解释线索。
+\item \textbf{联合配置。} 双尺度视觉 MoE 和 0.005 文本配置在第 30 轮达到 45.5\% mAP / 62.6\% Rank-1，较基线高 4.5 和 3.5 个百分点。在第 60 轮，该配置为 43.2\% / 57.5\%，mAP 较基线高 3.6 个百分点。本次联合组同时调整视觉分支、路由温度和平衡项，比较条件见表注和第~\ref{sec:4-3-2} 节。
+\end{itemize}
+
+\subsection{跨模态检索定性案例可视化分析}\label{sec:4-4-3}
+
+图~\ref{fig:4-2} 给出 RGBNT201 和 RGBNT100 的两条精选 Top-10 查询。每张图保留查询、图库候选及三谱观测，便于从局部外观检查同身份和误排样本。MSVR310 案例及过滤规则另见附录 B。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig4_2a_rgbnt201_000279_top10.png}\\[4pt]
+{\footnotesize （a）RGBNT201 行人查询 \texttt{000279}（\texttt{Archive-201-S2Text-005}，Top-10 命中 8/10）}\\[8pt]
+\includegraphics[width=0.94\textwidth]{figures/fig4_2b_rgbnt100_000598_top10.png}\\[4pt]
+{\footnotesize （b）RGBNT100 车辆查询 \texttt{000598}（\texttt{Archive-100-S2Text-003}，Top-10 命中 10/10）}
+\caption{RGBNT201（查询 \texttt{000279}）与 RGBNT100（查询 \texttt{000598}）代表性 Top-10 跨模态检索定性案例图组}
+\label{fig:4-2}
+\hnuFigNote{（a）RGBNT201 行人查询 \texttt{000279}（对应 \texttt{Archive-201-S2Text-005}，文本系数 \texttt{0.05}），按 RGB、NIR、TIR 三行展示，蓝框为查询目标、绿框为同身份正确命中、红框为误排样本，Top-10 命中 8 个同身份候选；（b）RGBNT100 车辆查询 \texttt{000598}（对应 \texttt{Archive-100-S2Text-003}，文本系数 \texttt{0.03}，视觉 MoE 关闭），采用单候选三模态拼接版式，Top-10 命中全部 10 个同身份候选。注：可视化脚本优先抽取 Top-10 含正例的典型查询（每库上限 12 例），单查询命中数仅用于定性错误模式分析，不外推为全量统计指标。}
+\end{figure}
+
+三个案例展示了具体查询的命中分布。
+
+\begin{itemize}
+\item \textbf{RGBNT201 查询 \texttt{000279}。} 可见光图像较暗，近红外和热红外仍提供轮廓与反差信息。前十个候选中有 8 个同身份样本；两个异身份候选在整体轮廓或服饰明暗上与查询相近。
+\item \textbf{RGBNT100 查询 \texttt{000598}。} 前十位均为同身份车辆，图中可并排观察不同摄像头下的三谱外观。
+\item \textbf{MSVR310 查询 \texttt{000002}。} 前十位有 3 个同身份车辆。附录 B 所示导出使用同身份同摄像头排除，表~\ref{tab:4-2} 的验证使用同身份同场景排除。
+\end{itemize}
+
+\subsection{语义引导的作用条件}\label{sec:4-4-4}
+
+同一批次的正负结果提示，语义引导的表现与视觉配置和描述内容有关。权重较小的文本仍可能携带容易混淆的属性；与视觉增强配合时，也可能补充视觉表示遗漏的线索。三组数据中的训练阶段、初始化及模块设置存在差别，因此本文将这些现象用作定位后续验证问题的依据。
+
+第~\ref{sec:6-3-1} 节提出两项后续检验，分别考察正确文本配对对固定模型检索的作用，以及训练时语义融合对视觉表示的影响。
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{本章小结}\label{sec:4-5}
+
+本章构建了分谱离线文本表示，并设计了聚合后的训练侧融合和聚合前的检索侧引导。三个数据集的归档结果展示了不同模型配置的验证表现。
+
+\begin{enumerate}
+\item \textbf{语义表示}。描述生成、冻结 CLIP 编码和缓存查表衔接图像观测与模型输入。
+\item \textbf{融合结构}。CMTF 和 IMSG 分别提供聚合后与聚合前的接入位置，Stage2-Text 记录了在现有主干上更新语义参数的配置。
+\item \textbf{实验观察}。MSVR310 同批次两组仅文本配置在第 30 轮分别低于基线 2.7 和 4.8 个 mAP 百分点，联合配置高于基线 4.5 个百分点。这组结果提供了分析语义引导作用条件的切入点。
+\end{enumerate}
+
+下一章介绍离线检索图件的归档与交互式复查。
+

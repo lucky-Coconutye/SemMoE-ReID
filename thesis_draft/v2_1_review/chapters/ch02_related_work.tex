@@ -1,0 +1,211 @@
+%!TEX encoding = UTF-8 Unicode
+% 自动同步自 thesis_draft/chapters/ch02_related_work.md
+
+\chapter{相关研究与技术基础}\label{ch:2}
+
+多模态目标重识别（Multimodal Object Re-Identification）联合可见光（RGB）、近红外（NIR）与热红外（TIR）三类互补成像模态，旨在跨摄像头、跨时段以及夜间低照度、强眩光与局部遮挡等复杂监控条件下完成目标身份的精准检索\cite{baltrusaitis2019survey,zheng2021pfnet}。与单模态可见光重识别相比，多模态框架能够依托近红外结构反射与热红外温度辐射弥补可见光在暗光或过曝条件下的外观退化，但同时也引入了异构模态域偏移、局部质量波动与跨模态融合复杂度等核心挑战。为给全篇算法建模、实验评估与系统实现建立统一学术坐标，本章沿四条主线展开系统综述：2.1 节形式化定义任务度量与过滤协议，并剖析 MambaPro 双路径跨模态聚合基线；2.2 节对比多尺度视觉特征增强与混合专家（MoE）路由机制，明晰二维空间/频域方法、动态令牌裁剪、稀疏路由与本文一维多尺度分组增强的差异轴；2.3 节梳理视觉语言模型（VLM）与语义引导跨模态融合的阶段选择与描述质量边界；2.4 节探讨重识别可视化诊断手段与离线归档服务架构，为第 3 至 5 章奠定理论与工程基础。
+
+\section{多模态目标重识别任务与基础框架}\label{sec:2-1}
+
+\subsection{多模态基准数据集与评估过滤协议}\label{sec:2-1-1}
+
+在多模态目标重识别设定中，每条观测由同步配对的多模态图像 $I = (I^{(R)}, I^{(N)}, I^{(T)})$（$m \in \{R, N, T\}$ 分别对应 RGB、NIR 与 TIR 模态）及对应元数据构成。记查询集 $\mathcal{Q} = \{(I_q, y_q, c_q, s_q)\}_{q=1}^{N_q}$ 与图库集 $\mathcal{G} = \{(I_g, y_g, c_g, s_g)\}_{g=1}^{N_g}$，其中 $y$ 为身份编号（PID），$c$ 为摄像头编号，$s$ 为场景或时段编号。检索模型 $\mathcal{F}_\theta(\cdot)$ 将多模态输入映射并经 $L_2$ 归一化为单位嵌入向量 $f_q$、$f_g$，继而按平方欧氏距离（单位超球面上与余弦距离单调等价）对图库候选升序排序：
+
+\begin{equation}\label{eq:2-1}
+d(q, g) = \|f_q - f_g\|_2^2 = 2 - 2\langle f_q, f_g \rangle, \quad g \in \mathcal{G}
+\end{equation}
+
+为排除同机位背景相似或同场景连续帧引发的捷径匹配，按式~\eqref{eq:2-1}执行距离排序前须为每条查询构造过滤后的有效图库 $\mathcal{G}_{\text{valid}}(q) \subseteq \mathcal{G}$。常规跨摄像头基准排除同身份且同摄像头样本，即 $\mathcal{G}_{\text{valid}}(q) = \{g \in \mathcal{G} \mid \neg(y_g = y_q \land c_g = c_q)\}$；跨时段复杂场景基准则进一步排除同身份且同场景样本，即 $\mathcal{G}_{\text{valid}}(q) = \{g \in \mathcal{G} \mid \neg(y_g = y_q \land s_g = s_q)\}$。记有效图库长度 $M_q = |\mathcal{G}_{\text{valid}}(q)|$，第 $r$ 位匹配指示 $\mathbb{I}_{q,r} = \mathbb{I}(y_{g(r)} = y_q)$，正样本总数 $R_q = \sum_{r=1}^{M_q} \mathbb{I}_{q,r}$。对全部有效查询 $\mathcal{Q}^+ = \{q \in \mathcal{Q} \mid R_q > 0\}$，单查询平均精度（AP）、均值平均精度（mAP）与累积匹配特性第 $k$ 位命中率（Rank-$k$）定义为\cite{ye2022survey}：
+
+\begin{equation}\label{eq:2-2}
+\mathrm{AP}(q) = \frac{1}{R_q} \sum_{r=1}^{M_q} \mathbb{I}_{q,r} \cdot \left(\frac{1}{r} \sum_{j=1}^{r} \mathbb{I}_{q,j}\right)
+\end{equation}
+
+\begin{equation}\label{eq:2-3}
+\mathrm{mAP} = \frac{1}{|\mathcal{Q}^+|} \sum_{q \in \mathcal{Q}^+} \mathrm{AP}(q), \qquad
+\mathrm{Rank}\text{-}k = \frac{1}{|\mathcal{Q}^+|} \sum_{q \in \mathcal{Q}^+} \mathbb{I}\!\left(\sum_{r=1}^{k} \mathbb{I}_{q,r} \ge 1\right)
+\end{equation}
+
+由式~\eqref{eq:2-2}与式~\eqref{eq:2-3}可知，Rank-1 侧重衡量首位精准命中能力，mAP 则综合刻画跨摄像头全量召回与排序靠前程度。本文跨配置指标差值统一采用百分点（pp）表述，并在实证分析中清晰区分\textbf{全量评测指标（mAP / CMC Rank-$k$）}与\textbf{单查询 Top-$K$ 案例可视化}：前者反映测试集整体检索精度，后者用于直观诊断典型查询的误排模式，二者互补而不混用。表~\ref{tab:2-1} 汇总了本文涉及的三大主流多模态目标重识别基准。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201、RGBNT100 与 MSVR310 数据集特性与评估过滤协议对照表}
+\label{tab:2-1}
+\begin{tabularx}{\textwidth}{Y{1.9cm} Y{1.8cm} Y{2.2cm} Y{1.7cm} Y{1.8cm} L Y{1.8cm}}
+\toprule
+\textbf{数据集} & \textbf{对象与规模} & \textbf{划分与多模态样本量} & \textbf{输入尺寸与网格} & \textbf{核心挑战} & \textbf{正式评估过滤与协议边界} & \textbf{本文职责} \\
+\midrule
+\textbf{RGBNT201}\cite{zheng2021pfnet} & 行人；201 人（171 训 / 30 测），4 个视角 & 训 3,951 组；测 836 组（查/库同源于测试集） & $256\times128$；$16\times8$（$N=128$） & 低光、眩光、遮挡、姿态突变 & \textbf{同 PID 同 camera 排除}；主流复现与本文采用全测试集评估 & 第 3 章主定量；第 4/5 章核心场景 \\
+\textbf{RGBNT100}\cite{li2020rgbnt100} & 车辆；100 辆（50 训 / 50 测），8 个视角 & 训 8,675 组、查 1,715 组、库 8,575 组 & $128\times256$；$8\times16$（$N=128$） & 车灯过曝、暗光、相似车型 & \textbf{同 PID 同 camera 排除}；独立三模态输入与模态语义缓存 & 第 4 章车辆语义验证与定性案例 \\
+\textbf{MSVR310}\cite{zheng2023msvr310} & 车辆；310 辆（155 训 / 155 测），8 个视角 & 训 1,032 组、查（\texttt{query3}）591 组、库 1,055 组；语义缓存训 1,032 / 测 1,055 组 & $128\times256$；$8\times16$（$N=128$） & 跨时段、剧烈热场漂移、复杂背景 & \textbf{正式评估按同 PID 同 scene 排除}；可视化脚本按同 camera 排除（单列附录区分） & 第 4 章跨场景语义正负对照 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+如表~\ref{tab:2-1} 所示，三大基准构成了覆盖行人与车辆、常规视角与跨时段复杂环境的立体评测体系：RGBNT201 聚焦低照度与遮挡下的跨摄像头行人检索，适宜检验多尺度视觉特征增强机制；RGBNT100 与 MSVR310 面向车辆重识别，后者以场景编号（\texttt{sceneid}）替代摄像头编号（\texttt{camid}）过滤同场景候选，大幅抬升了热场漂移与复杂背景下的检索挑战。
+
+\subsection{MambaPro 双路径表示与跨模态聚合基线}\label{sec:2-1-2}
+
+多模态目标重识别方法历经了从卷积部件融合到视觉变换器（ViT）\cite{dosovitskiy2021vit} 跨模态交互，再向视觉基础模型高效微调与状态空间聚合的演进历程。早期代表工作 PFNet\cite{zheng2021pfnet} 基于 ResNet\cite{he2016resnet} 实施渐进式双路融合与固定人体水平分区池化，奠定了全局与局部互补的研究思路，但受限于静态分区与有限感受野。进入 ViT 阶段后，TOP-ReID\cite{wang2024top} 通过令牌置换（TPM）令各模态全局标记交互读取其他模态局部特征，并以互补重建（CRM）应对模态缺失；EDITOR\cite{zhang2024editor} 融合 Haar 小波频域响应与跨模态共享掩码筛选高显著图块，有效抑制背景杂波。针对夜间车灯强光过曝等极端成像退化，最新研究提出强光感知跨模态视觉特征增强网络\cite{zheng2025flare}，在跨模态融合中显式补偿强光污染区域以提升夜间车辆检索鲁棒性。国内跨模态重识别综述与方法研究\cite{ye2020multisource,wu2022crossmodal} 亦指出，在保持基础模型强语义先验的同时以低复杂度建模多模态细粒度交互，是推动领域突破的关键方向。
+
+随着选择性状态空间模型 Mamba\cite{gu2024mamba,liu2024vmamba} 在视觉序列建模中展现出线性计算复杂度与长程依赖捕捉优势，基于状态空间的跨模态融合迅速成为多模态重识别的前沿趋势：例如，质量先验 Mamba 融合网络（QPMF）\cite{cui2026qpmf} 将模态质量先验引入 Mamba 跨模态融合机制，在复杂多模态车辆场景中取得了稳健的表征整合效果；而本文直接继承的 \textbf{MambaPro}\cite{wang2025mambapro} 则将冻结 CLIP（ViT-B/16）\cite{radford2021clip} 参数高效适配与 Mamba 状态空间聚合有机结合，构建了“共享编码—双路径分离扫描—拼接降维”的高效基线框架（图~\ref{fig:2-1}）。
+
+\begin{figure}[htbp]
+\centering
+\hnuDrawioGraphic{fig2_1_mambapro_baseline}{0.96\textwidth}{图 2-1 MambaPro 共享 CLIP 双路径编码与 AAM 跨模态聚合架构示意图}
+\caption{MambaPro 共享 CLIP 双路径编码与 AAM 跨模态聚合架构示意图}
+\label{fig:2-1}
+\hnuFigNote{基线对三谱图像使用共享的 CLIP 编码器。原始 patch 序列进入模态内与模态间扫描，CLS 标记绕过扫描，二者在 AAM 读出端结合成联合特征。主体结构依据 MambaPro~\cite{wang2025mambapro} 及本项目基线实现整理。}
+\end{figure}
+
+剖析 MambaPro 的前向计算流程，其核心由三个紧密衔接的模块组成：
+
+\textbf{共享 CLIP 编码与协同适配（SIE / SRP / PFA）。} 三路图像依次送入同一套冻结参数的 CLIP ViT-B/16（图块与步长均为 $16\times16$，$N=128$，隐层维度 768）。借鉴 TransReID\cite{he2021transreid}，网络在位置编码前向 CLS 标记注入可学习的相机侧信息嵌入（SIE）以缓解跨视角偏移。12 层 Transformer 残差块内嵌两类轻量适配组件：（1）\textbf{协同残差提示（SRP）}，每层将本模态提示、另两模态经瓶颈投影的跨模态提示以及上层传递提示（共 $3k$ 个，$k=4$）拼入序列参与自注意力与前馈计算，并于块末剥离、取均值向深层传递，在不改变主序列长度的前提下隐式注入跨模态协同先验；（2）\textbf{并行前馈适配器（PFA）}，在前馈层旁路增设两层瓶颈残差以适配红外域偏移。末层经层归一化与 $768\to D$（$D=512$）投影后，各模态输出上下文化特征序列 $X^{(m)} \in \mathbb{R}^{(N+1)\times D}$。
+
+\textbf{AAM 双路径分离与状态空间扫描（MA）。} 进入聚合模块 AAM 后，各模态特征序列首先在入口处分离为全局 CLS 标记与局部 patch 序列：
+
+\begin{equation}\label{eq:2-4}
+c^{(m)} = X^{(m)}_{0} \in \mathbb{R}^{D}, \qquad \mathbf{x}^{(m)} = X^{(m)}_{1:N} \in \mathbb{R}^{N \times D}, \qquad m \in \{R, N, T\}
+\end{equation}
+
+按式~\eqref{eq:2-4}分离后，\textbf{仅三路原始局部序列}进入 $L=2$ 层堆叠的 \texttt{MM\_\allowbreak{}SS2D} 状态空间扫描块（MA），如式~\eqref{eq:2-5}所示完成跨模态上下文交互，CLS 标记则完全绕过状态空间扫描。每层串联模态内（\texttt{SS2D\_\allowbreak{}intra}）与模态间（\texttt{SS2D\_\allowbreak{}inter}）两个残差子块：前者将序列重塑至二维网格（行人 $16\times8$、车辆 $8\times16$）施加各模态独立的 $3\times3$ 深度可分离卷积，再展平送入模态独立一维 SSM 捕获模态内长程依赖；后者在完成局部卷积后，将三模态拼接为 $3N$ 长度联合序列送入共享跨模态 SSM 完成模态间交互并切分回三路（启用双向开关 \texttt{MAMBA\_\allowbreak{}BI} 时叠加逆向翻转扫描）：
+
+\begin{equation}\label{eq:2-5}
+\left(\hat{\mathbf{x}}^{(R)},\, \hat{\mathbf{x}}^{(N)},\, \hat{\mathbf{x}}^{(T)}\right) = \mathrm{MA}\!\left(\mathbf{x}^{(R)},\, \mathbf{x}^{(N)},\, \mathbf{x}^{(T)}\right)
+\end{equation}
+
+\textbf{双路径拼接降维与联合度量监督。} 扫描完成后取各模态局部均值 $\bar{\hat{x}}^{(m)} = \frac{1}{N}\sum_{i=0}^{N-1}\hat{x}^{(m)}_i$，与绕过扫描的同模态 CLS 拼接为 $2D$ 维向量，经各模态专属 \texttt{LayerNorm(2D) + Linear(2D, D)} 降维并拼接形成 $3D=1536$ 维联合检索表征：
+
+\begin{equation}\label{eq:2-6}
+\begin{aligned}
+f^{(m)} = \mathrm{LinearRed}_m\!\Big(\mathrm{LayerNorm}\!\big(\left[c^{(m)} \,\|\, \bar{\hat{x}}^{(m)}\right]\big)\Big),\\ F_{\text{AAM}} = \left[f^{(R)} \,\|\, f^{(N)} \,\|\, f^{(T)}\right] \in \mathbb{R}^{3D}
+\end{aligned}
+\end{equation}
+
+训练阶段沿用强基线范式\cite{luo2019bag,hermans2017triplet}，对原始全局拼接与式~\eqref{eq:2-6}输出的聚合表征 $F_{\text{AAM}}$ 分别接 BNNeck 与无偏置分类头，联合优化带标签平滑的身份交叉熵损失与批内难样本三元组损失。上述机制解析表明，MambaPro 已通过 MA 实现了高效的多模态局部交互，但绕过 MA 的单模态 CLS 支路 $c^{(m)}$ 仅依赖自注意力隐式汇聚，缺乏显式多粒度局部摘要补充，而直接裁剪局部序列 $\mathbf{x}^{(m)}$ 又会破坏 \texttt{MM\_\allowbreak{}SS2D} 的网格扫描拓扑。这为第 3 章提出旁路式多尺度混合专家视觉特征增强方法确立了精确接入点。
+
+\section{多尺度视觉特征增强与混合专家机制}\label{sec:2-2}
+
+\subsection{多尺度表征与视觉令牌分组统计}\label{sec:2-2-1}
+
+目标重识别的身份判别线索横跨宏观轮廓与微观配饰等多个空间粒度\cite{zhou2019osnet,wu2022crossmodal,yin2024crossmodal}。在卷积神经网络时代，OSNet\cite{zhou2019osnet} 于残差块内并行堆叠多深度轻量卷积形成 3 至 9 的多尺度二维感受野，并借共享通道聚合门依据输入动态加权各尺度特征，确立了“多尺度并行 + 输入条件门控 + 残差回注”范式，但其算子运行在单模态二维空间特征图上，与多模态 ViT 输出的一维展平上下文化令牌序列形态迥异。
+
+面向多模态 ViT 骨干，近期局部令牌与多尺度特征增强主要沿两条主流路径演进：（1）\textbf{二维空间与频域分解路径}：EDITOR\cite{zhang2024editor} 将特征重塑至二维网格，融合多级 Haar 小波逆重建图与 CLS 注意力，经滑窗显著性统计与跨模态共享掩码执行 Top-$k$ 筛选与掩码注意力；FUSE\cite{qi2026fuse} 在二维离散傅里叶频域划分三个互斥径向频带，分别卷积增强并逆变换后由输入条件通道 Sigmoid 门回注，辅以跨模态令牌注意（CAM）与频域幅值一致约束。（2）\textbf{内容或掩码驱动的动态令牌裁剪路径}：WTSF-ReID\cite{yu2025wtsf} 针对多模态车辆提出深度驱动的窗口式令牌选择、融合与知识一致性约束；TRIM-ReID\cite{xia2026trim} 在视觉编码后按模态去除冗余令牌，令各模态 CLS 与保留的跨模态图块执行交叉注意力并残差更新 CLS；PRISM\cite{zhou2026prism} 则借助外部预计算的 RGB 前景与部件分割掩码实施动态剪枝（SDTP）及 PS6 状态空间融合。
+
+沿\textbf{算子几何、交互范围与结构侵入性}对照上述方法，第 3 章 MS-MoE 模块具备鲜明的设计边界：其一，不同于依赖二维卷积或二维频域网格的方案（OSNet、EDITOR、FUSE），MS-MoE 直接在一维展平序列（$N=128$）上施加核宽等于步长（$s\in\{4,8,16\}$）的无填充一维分组卷积并紧接全局均值池化，在 $16\times8$ 行人网格上自然形成半行、整行与双行层次条带；其二，不同于裁剪局部令牌或跨模态交叉注意的方案（EDITOR、PRISM、TRIM-ReID），MS-MoE 仅在单模态内部提取多尺度摘要并残差增强 CLS，完整保留原始局部序列无损直通 MambaPro 的 AAM 模块；其三，基于线性分组卷积与平均池化的可交换性，第 3 章严格证明该前端算子等价于组内周期相位偏移均值的仿射组合，为深入理解模型归纳偏置与设计等预算机制消融提供了坚实理论根基。
+
+\subsection{混合专家架构与条件加权路由机制}\label{sec:2-2-2}
+
+混合专家（MoE）通过输入条件门控网络动态分配多个子专家的权重，以可控结构开销扩展模型的条件表达能力\cite{shazeer2017moe}。Switch Transformer\cite{fedus2022switch} 等研究进一步揭示了 MoE 训练中普遍面临的\textbf{路由坍缩与负载不均}挑战，指出平滑初始化与适度负载均衡正则对避免门控过早坍缩至关重要。
+
+多模态重识别的专家方法可以按输入粒度与执行方式比较。DeMo~\cite{wang2025demo} 对单模态、双模态与三模态组合分别建模，再用注意力专家融合。MFRNet~\cite{feng2025mfrnet} 则利用 Top-1 路由为部分令牌派发专家，体现了稀疏执行与全专家加权的计算差异。
+
+语义可以作为专家分工的条件。MoSCE-ReID~\cite{ren2025mosce} 按语义子簇分工，NEXT~\cite{li2026next} 用文本调制多粒度视觉专家，DSGM~\cite{zhou2026dsgm} 采用分层部件专家，MoVE-Fuse~\cite{zhang2026movefuse} 将视觉专家与语言引导用于红外和可见光图像融合。表~\ref{tab:2-2} 从令牌粒度、路由形态和语义先验对照这些路线。
+
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\caption{多模态目标重识别代表性近邻方法机制对照表}
+\label{tab:2-2}
+\begin{tabularx}{\textwidth}{Y{2.25cm} Y{1.85cm} Y{2.55cm} Y{2.25cm} Y{2.05cm} L}
+\toprule
+\textbf{方法（年份）} & \textbf{骨干与对象} & \textbf{多尺度 / 令牌处理} & \textbf{MoE 路由形态} & \textbf{语义 / 外部先验} & \textbf{与本文核心差异轴} \\
+\midrule
+\textbf{PFNet}\cite{zheng2021pfnet} (2021) & ResNet50；行人 & 2D CNN 固定水平分区 & 无 & 无 & 静态空间分区，无序列与条件路由 \\
+\textbf{TOP-ReID}\cite{wang2024top} (2024) & ViT；行人/车辆 & 跨模态令牌置换 + 缺失重建 & 无 & 无 & 侧重缺失重建，无多尺度专家增强 \\
+\textbf{OSNet}\cite{zhou2019osnet} (2019) & 轻量 CNN；RGB 行人 & 2D 多深度卷积（3--9） & 共享通道动态门 & 无 & 单模态 2D 卷积门控，非多模态 1D 分组 \\
+\textbf{EDITOR}\cite{zhang2024editor} (2024) & ViT；行人/车辆 & Haar 小波 + 滑窗掩码选块 & 无 & 无 & 2D 频域/空间裁剪，依赖背景抑制 \\
+\textbf{MambaPro}\cite{wang2025mambapro} (2025) & CLIP ViT-B/16；行人/车辆 & PFA/SRP；AAM 扫描 patch & 无 & 视觉可学习提示 & \textbf{直接继承基线}；CLS 缺多尺度增强 \\
+\textbf{QPMF / Flare}\cite{cui2026qpmf,zheng2025flare} (2025--2026) & Mamba / 视觉网络；车辆 & 质量先验状态空间 / 强光感知增强 & 无 & 质量与退化先验 & 侧重质量与强光补偿，无多尺度 MoE \\
+\textbf{WTSF-ReID}\cite{yu2025wtsf} (2025) & 多模态车辆 & 深度驱动窗口令牌选择融合 & 无 & 知识一致性约束 & 窗口化选择，非固定 1D 相位分组 \\
+\textbf{DeMo}\cite{wang2025demo} (2025) & CLIP ViT；行人/车辆 & PIFE + HDM 7 种模态组合 & 7 路多头全执行 & 无 & 跨模态组合解耦，非单模态尺度专家 \\
+\textbf{MFRNet}\cite{feng2025mfrnet} (2025) & CLIP ViT；行人/车辆 & FFM + 末层逐令牌适配 & 余弦 Top-1 真稀疏 & 无 & 真稀疏加速；本文主配为密集加权增强 \\
+\textbf{MoSCE-ReID}\cite{ren2025mosce} (2025) & ViT；行人 & 语义子簇特征划分 & 语义聚类专家 & 语义聚类先验 & 单模态聚类分工，非多模态 1D 尺度组 \\
+\textbf{FUSE}\cite{qi2026fuse} (2026) & CLIP ViT；行人/车辆 & 2D DFT 三径向频带 + CAM & 通道 Sigmoid 门 & 频域幅值一致 & 2D 频域分带，非 1D 相位分组 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\ContinuedFloat
+\caption[]{多模态目标重识别代表性近邻方法机制对照表（续）}
+\begin{tabularx}{\textwidth}{Y{2.25cm} Y{1.85cm} Y{2.55cm} Y{2.25cm} Y{2.05cm} L}
+\toprule
+\textbf{方法（年份）} & \textbf{骨干与对象} & \textbf{多尺度 / 令牌处理} & \textbf{MoE 路由形态} & \textbf{语义 / 外部先验} & \textbf{与本文核心差异轴} \\
+\midrule
+\textbf{TRIM-ReID}\cite{xia2026trim} (2026) & DINOv3；行人/车辆 & 去冗余裁剪 + 跨模态 CLS 注意 & 无 & 无 & 裁剪令牌更新 CLS；本文无损保留原序列 \\
+\textbf{PRISM}\cite{zhou2026prism} (2026) & ViT + PS6；行人/车辆 & 动态剪枝 + PS6 循环融合 & 无显式 MoE & RGB 分割掩码 & 外部空间掩码，非自然语言描述 \\
+\textbf{IDEA}\cite{wang2025idea} (2025) & CLIP ViT；行人/车辆 & CDA 变形采样聚合 & 无 & Qwen-VL 编码前注入 & 编码前伪令牌；第 4 章分聚合前后两阶段 \\
+\textbf{NEXT}\cite{li2026next} (2026) & CLIP ViT；行人/车辆 & 多粒度视觉专家 + MGFA & 文本调制 + 软路由 & 复核文本编码后调制 & 文本驱动路由；第 3 章纯视觉驱动门控 \\
+\textbf{DSGM}\cite{zhou2026dsgm} (2026) & CLIP ViT；行人/车辆 & 掩码互调制 + 超图 TSI & 分层部件专家 & GPT-4o 掩码 + 文本 & 多组件耦合；本文视觉与语义解耦推进 \\
+\textbf{DCG ReID / MoVE-Fuse}\cite{zheng2026dcg,zhang2026movefuse} (2026) & 多模态 ReID / 融合 & 协同引导解耦 / 视觉专家融合 & 视觉混合专家 & 引导表征 / 语言引导 & 印证协同引导解耦与视觉专家+语义趋势 \\
+\textbf{CTRL / DGVR}\cite{ding2026ctrl,peng2026dgvr} (2026) & CLIP ViT；车辆 & ITFR 过滤 / FGFR 前景定位 & 无 & 一致性文本 / 注意差异 & 揭示跨 ID 描述重叠与交互效应边界 \\
+\textbf{LAMP / CCL}\cite{li2026lamp,su2026ccl} (2026) & CLIP ViT；行人/车辆 & 局部语义融合 / 继承 DeMo & 语言动态权 / ATMoE & 几何保持 / 自步精炼 & 聚焦语言调制权重与弱对应治理 \\
+\textbf{STMI}~\cite{xu2026stmi} (2026) & CLIP ViT；行人/车辆 & 语义令牌重分配与超图交互 & 无显式 MoE & 分割掩码与语义线索 & 以掩码调制和超图耦合表征；本文按聚合位置接入文本 \\
+\textbf{本文（第 3 / 4 章）} & \textbf{CLIP ViT-B/16 + AAM} & \textbf{单模态 1D 分组（4/8/16）残差增强 CLS，原 patch 进 MA} & \textbf{一尺度一专家，样本条件密集加权} & \textbf{离线模态 CLIP 缓存，CMTF / IMSG 两阶段融合} & \textbf{算子代数可解析；视觉增强与语义融合解耦} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+本文的视觉增强以同一模态内的尺度摘要为专家输入，主配置使用全专家密集加权。语义分支按 AAM 的聚合位置接入文本。上述差异明确了后续结果分析时需要区分的三个因素，即尺度、参数容量与权重分配。
+
+\section{视觉语言模型与语义引导跨模态融合}\label{sec:2-3}
+
+\subsection{视觉语言预训练与模态文本表征}\label{sec:2-3-1}
+
+依托 CLIP\cite{radford2021clip} 在大规模图文对上构建的跨模态对齐空间，自然语言先验引入目标重识别先后形成了两条主线。第一条是\textbf{隐式可学习提示路径}：CLIP-ReID\cite{li2023clipreid} 先冻结图文编码器为每个训练身份优化连续文本提示，再在第二阶段以身份文本原型作为监督微调视觉主干，推理阶段仅依赖视觉特征检索；ICPL-ReID\cite{li2026icpl} 将该范式拓展至多模态目标重识别，以各模态视觉原型约束身份条件可学习提示（RGBNT201 达 75.1\% mAP / 77.4\% Rank-1）。面向可见光与红外跨模态行人检索，TVI-LFM\cite{hu2024tvilfm} 借助双 BLIP 与大语言模型改写生成描述并以跨模态文本差异残差（SFF）修正红外特征，但推理阶段需借助辅助视图文本，与单样本同步多模态检索的观测条件存在差异。
+
+第二条是\textbf{基于大视觉语言模型（VLM）显式描述的语义引导跨模态融合路径}。随着 Qwen2-VL\cite{wang2024qwen2vl}、BLIP-2\cite{li2023blip2} 与 LLaVA\cite{liu2023llava} 在细粒度视觉属性理解上的持续突破，近期多模态重识别研究广泛借助自然语言显式提取服饰材质、配饰标识与车身结构等高层语义：IDEA\cite{wang2025idea} 采用 Qwen-VL 按 RGB、NIR、TIR 分别生成模态属性描述，经 CLIP 编码与逆向网络转为伪视觉令牌在图像编码前拼入序列；NEXT\cite{li2026next} 联合多模型执行置信度复核与语言改写，在编码末端调制多粒度视觉专家；DSGM\cite{zhou2026dsgm} 利用大模型同步产出文本与语义掩码驱动超图与分层专家交互；DCG ReID\cite{zheng2026dcg} 显式解耦跨模态协同表征与引导融合分支，为阶段解耦的语义引导架构提供了有益借鉴；CTRL\cite{ding2026ctrl} 在同组多模态图像间先统一共有属性再按可见性分配描述，辅以早期图文过滤（ITFR）与跨模态可靠补充（CTSC）；DGVR\cite{peng2026dgvr} 依托前景定位（FGFR）与视觉-文本注意差异（DGDL）挖掘文本未覆盖的细粒度视觉线索；LAMP\cite{li2026lamp}、CCL\cite{su2026ccl} 与 INSPI\cite{zhou2026inspi} 亦分别推进了语言动态加权、图文课程精炼与结构先验语义交互。
+
+由于 RGB、NIR 与 TIR 分别承载色彩材质、弱光反射与热辐射轮廓，附带模态前缀的\textbf{模态独立文本描述}较单一全局描述更能贴合不同传感器的物理可观测边界。在工程实现上，为规避训练与检索期在线运行 VLM 的高昂显存与计算时延，主流方案普遍采用“离线生成模态 JSON 描述 $\to$ 冻结 CLIP 文本编码器提取固定维向量 $\to$ 按 \texttt{(样本键, 模态)} 落盘 \texttt{.pt} 特征缓存并查表加载”的离线管线，兼顾了高层语义先验与训练推理效率。
+
+\subsection{跨模态语义接入阶段与描述质量边界}\label{sec:2-3-2}
+
+结合多模态机器学习分类框架\cite{baltrusaitis2019survey} 与近期消融实验证据，显式自然语言先验对多模态检索的实际效用高度受制于\textbf{阶段接入时机}与\textbf{文本描述质量}两项核心边界。
+
+一方面，\textbf{训练期嵌入塑形与检索期特征校正的作用机理须显式解耦}。CLIP-ReID\cite{li2023clipreid} 与 ICPL-ReID\cite{li2026icpl} 证实仅在训练期引入语言监督即可改善视觉度量空间结构；在推理端继续引入文本的方案中，IDEA\cite{wang2025idea} 消融表明将 RGBNT201 测试文本置空后 mAP 仅由 80.2\% 微降 0.7 pp 至 79.5\%，NEXT\cite{li2026next} 引入文本将 mAP 由 79.2\% 提升至 82.4\%，但计算量由 36.0 增至 44.8 GFLOPs、推理吞吐由 354 降至 275.1 img/s；CTRL\cite{ding2026ctrl} 在 MSVR310 上的四格因子消融（53.2 / 58.8 / 63.9 / 67.6 mAP，70.4 / 73.6 / 77.7 / 81.2 Rank-1）所对应的交互差 $\Delta_{\text{int}}$ 分别为 mAP $-1.9\text{ pp}$ 与 Rank-1 $+0.3\text{ pp}$，说明联合绝对分数最高并不必然意味着模块间存在正超加性交互。同样，MoVE-Fuse\cite{zhang2026movefuse} 与 DCG ReID\cite{zheng2026dcg} 亦强调在多模态架构中明确协同表征与语义引导的职责划分。因此，检验跨模态语义分支须区分训练期融合与检索期引导，并借“正确配对文本 vs 旁路关闭 vs 异身份错配”三条件推理准确评估配对语义的独立贡献。
+
+由同一图像生成的文本可以从另一种表示角度表达目标属性。按照数据处理不等式~\cite{cover2006elements}，只依据当前观测生成的文本受原始图像的信息上限约束。文本在视觉压缩后是否仍能提供独立的区分线索，取决于实际内容和视觉表示所保留的属性。第 4 章给出形式化条件与配置对照。
+
+\begin{enumerate}
+\item \textbf{低质成像模态的属性幻觉}：极暗可见光或低纹理热红外图像易诱发大视觉语言模型臆测不可见的颜色与细节（IDEA\cite{wang2025idea} 与 NEXT\cite{li2026next} 均指出该风险，CCL\cite{su2026ccl} 据此设计难度自步课程学习加以缓解），在跨模态聚合前过强注入失真语义将主动污染其余清晰模态。
+\item \textbf{描述准确却缺乏身份区分力的模板重叠}：在车辆重识别等类内外观高度同质化场景中，不同身份常共享大量准确却雷同的通用语句。DGVR\cite{peng2026dgvr} 统计表明，即便采用经过跨模态复核的描述文本，异身份车辆间的 ROUGE-1 重叠度在 RGB、NIR 与 TIR 上仍分别高达 \textbf{85.1\%、86.6\% 与 87.5\%}；若赋予过大融合权重，会压缩异身份类间间隔、引发排序退化。
+\item \textbf{背景模板与单样本观测边界约束}：若描述混入过多道路或场景词汇，会在 MSVR310 同场景过滤协议下放大伪相关干扰；同时，合规评测要求文本生成严格限定于当前单样本配对图像，杜绝身份编号或跨视角图库泄漏。
+\end{enumerate}
+
+综上所述，现有方法在编码前伪令牌注入、编码后路由调制与训练期原型对齐之间尚未形成统一的最优解。这直接引导第 4 章在 MambaPro 框架上解耦设计训练期聚合后跨模态文本融合（CMTF）与检索期聚合前模态语义引导（IMSG），并在三大基准上系统剖析极小融合权重与多场景效用边界。
+
+\section{检索结果可视化与离线系统架构}\label{sec:2-4}
+
+\subsection{检索排序可视化与案例诊断方法}\label{sec:2-4-1}
+
+mAP 与 CMC 等聚合指标高度浓缩了模型在测试集上的整体排序质量，却难以直观揭示夜间低照度失效、遮挡歧义或模型改进前后单样本排序跃迁的具体机理。因此，目标重识别与深度学习可视化分析领域广泛采用两类互补的诊断工具\cite{hohman2019visual,liu2020visdl}：
+
+其一为\textbf{嵌入空间投影与激活显著性诊断}。t-SNE\cite{vandermaaten2008tsne} 将高维特征向量映射至二维平面，用于直观检视类内聚类紧密度与跨视角“同身份多簇”分裂现象；EigenCAM\cite{muhammad2020eigencam} 通过对特征激活矩阵执行主成分投影，无须梯度反向传播即可呈现模型在 RGB、NIR 与 TIR 图像上的空间关注区域。两类技术直观有效，但受降维超参或单样本抽样影响，通常作为全量定量指标的定性辅证使用。
+
+其二为\textbf{逐查询 Top-$K$ 跨模态检索排序对照图}。该方法将查询样本的 RGB、NIR 与 TIR 图像以及排序前 $K$ 位图库候选按名次并列展示，并以醒目色框区分同身份正确命中与异身份误排，使研究者得以同步核对可见光纹理、近红外结构与热红外轮廓，快速定位误排源于外观高度近似还是单模态退化，并直观比较基线模型与增强模型在同一身份上的排序修正效果。然而，传统脚本散落存盘的高分辨率静态 PNG 在科研复查与成果展示中仍面临三方面局限：一是难以在统一视口中交互检视三模态原图并实时切换 Top-1/5/10 档位与基线/增强模型角色；二是抽样案例图的局部命中数易与全量测试集 mAP/CMC 指标产生口径混淆；三是静态图像脱离查询帧标识、过滤协议与模型版本元数据后，难以建立便捷的样本级溯源。
+
+\subsection{离线结果归档与轻量前后端交互架构}\label{sec:2-4-2}
+
+面向工程实践构建多模态目标重识别检索可视化系统时，须在“在线 GPU 实时推理服务”与“离线预计算归档 + 轻量 Web 交互架构”之间作出务实权衡。在线推理方案虽支持任意新样本实时上传，但强依赖专用 CUDA 加速环境与大显存硬件，在无卡终端或常规演示环境中难以部署，且多模型并发切换易受显存加载与推理时延波动制约。相比之下，遵循现代 Web 分层解耦架构原则\cite{fielding2002rest} 与可复现机器学习流水线理念\cite{zheng2024imlp} 的\textbf{离线结果归档 + 轻量前后端分离架构}在科研复查、案例核验与答辩展示场景中具备三项显著工程优势：
+
+\begin{enumerate}
+\item \textbf{低硬件门槛与确定性可复现}：耗时的多模态模型推理与高分辨率 Top-$K$ 复合图绘制在 GPU 端离线固化为静态 PNG 资产；复查端仅需标准 Python 运行时与现代浏览器，即可在本地回环环境下实现毫秒级响应与 100\% 确定性复现。
+\item \textbf{前后端职责清晰解耦}：后端由轻量 Python HTTP 服务（辅以独立的 FastAPI 结构化接口服务）承担三模态样本池抽样、静态文件安全映射及按 \texttt{(PID, K, 模型角色)} 派发预归档图件；前端采用 React、TypeScript 与全局状态管理（Zustand），经代理与直连双通道高效加载 JSON 元数据、三模态原图与复合排序图，在同一交互视口内完成抽样、核视与跨角色切换。
+\item \textbf{可量化的工程验收维度}：面向离线归档系统的静态档位覆盖与多对一帧映射特性（同身份多个查询帧共享同一 \texttt{PID + K + 角色} 图件键），系统工程验收应围绕三项客观标准展开：（1）\textbf{端到端文件级字节一致性}，通过 HTTP 200 与 SHA-256 校验确保服务响应与磁盘归档逐字节一致；（2）\textbf{缺件容错与无刷新状态恢复}，对缺失档位或非法参数规范返回 HTTP 404，前端安全提示并在切回有效档位后即时恢复渲染；（3）\textbf{真实文件服务与模拟交互演示的边界隔离}，确保磁盘真实检索结果展示与前端本地交互演示清晰分界。上述工程准则直接构成了第 5 章系统设计与端到端验收测试的核心依据。
+\end{enumerate}
+
+\section{本章小结}\label{sec:2-5}
+
+本章定义了多模态检索任务、三个基准及各自的过滤规则，介绍了后续章节共享的 MambaPro 基线。代表性工作按视觉分组、条件专家、语义先验与案例复查进行比较。第 3 章据此展开视觉增强的结构设计、算子分析与验证。
+

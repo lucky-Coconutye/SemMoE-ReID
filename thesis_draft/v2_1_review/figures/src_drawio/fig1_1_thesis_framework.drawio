@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" version="32.8.0" type="device" compressed="false">
+  <diagram id="fig1_1_thesis_framework_drawio_review" name="Page-1">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="560" pageHeight="274.6667" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="background" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#ffffff;strokeColor=#ffffff;strokeWidth=0;shadow=0;locked=1;movable=0;resizable=0;deletable=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="0" y="0" width="560" height="274.6667" as="geometry" />
+        </mxCell>
+        <mxCell id="n:common" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="110.6667" y="12" width="338.6667" height="46.6667" as="geometry" />
+        </mxCell>
+        <mxCell id="n:common:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#f3f6f8;strokeColor=#9dacb7;strokeWidth=0.96;shadow=0;" parent="n:common" vertex="1">
+          <mxGeometry x="0" y="0" width="338.6667" height="46.6667" as="geometry" />
+        </mxCell>
+        <mxCell id="n:common:text1" value="RGB / NIR / TIR 多模态目标重识别" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12.6667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:common" vertex="1">
+          <mxGeometry x="68.418" y="7.5075" width="201.8307" height="16.0867" as="geometry" />
+        </mxCell>
+        <mxCell id="n:common:text2" value="第 1–2 章 · 任务、MambaPro 基线与评估" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:common" vertex="1">
+          <mxGeometry x="64.2526" y="24.2518" width="210.1615" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="e:branch" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#526475;strokeWidth=1.6;startArrow=none;endArrow=none;endFill=1;endSize=6.4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="n:common:shape0" target="p:join:shape0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e:trunk" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#526475;strokeWidth=1.6;startArrow=none;endArrow=none;endFill=1;endSize=6.4;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="96" y="82.6667" as="sourcePoint" />
+            <mxPoint x="464" y="82.6667" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n:visual" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="16" y="104" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#e6f4f2;strokeColor=#086a70;strokeWidth=1.3333;shadow=0;" parent="n:visual" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual:text1" value="第 3 章 · 视觉特征增强" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12.2667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:visual" vertex="1">
+          <mxGeometry x="16.25" y="14.5602" width="127.5" height="15.5787" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual:text2" value="MS-MoE 与 CLS 残差" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:visual" vertex="1">
+          <mxGeometry x="24.0833" y="30.9185" width="111.8333" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual_evidence" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="16" y="200" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual_evidence:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#f3f6f8;strokeColor=#9dacb7;strokeWidth=0.96;shadow=0;" parent="n:visual_evidence" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual_evidence:text1" value="尺度与读出分析" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:visual_evidence" vertex="1">
+          <mxGeometry x="36" y="13.4843" width="88" height="15.24" as="geometry" />
+        </mxCell>
+        <mxCell id="n:visual_evidence:text2" value="RGBNT201 复跑与路由" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:visual_evidence" vertex="1">
+          <mxGeometry x="20.3346" y="29.5851" width="119.3307" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="e:to_visual" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#526475;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" target="n:visual:shape0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="96" y="82.6667" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e:visual_result" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#086a70;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="n:visual:shape0" target="n:visual_evidence:shape0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="200" y="104" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#e6f4f2;strokeColor=#086a70;strokeWidth=1.3333;shadow=0;" parent="n:semantic" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic:text1" value="第 4 章 · 语义引导融合" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12.2667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:semantic" vertex="1">
+          <mxGeometry x="16.25" y="14.5602" width="127.5" height="15.5787" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic:text2" value="离线文本缓存与融合接口" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:semantic" vertex="1">
+          <mxGeometry x="17.5" y="30.9185" width="125" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic_evidence" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="200" y="200" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic_evidence:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#f3f6f8;strokeColor=#9dacb7;strokeWidth=0.96;shadow=0;" parent="n:semantic_evidence" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic_evidence:text1" value="三库训练期间验证" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:semantic_evidence" vertex="1">
+          <mxGeometry x="30" y="13.4843" width="100" height="15.24" as="geometry" />
+        </mxCell>
+        <mxCell id="n:semantic_evidence:text2" value="MSVR310 同批次对照" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:semantic_evidence" vertex="1">
+          <mxGeometry x="23.25" y="29.5851" width="113.5" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="e:to_semantic" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#526475;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="p:join:shape0" target="n:semantic:shape0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e:semantic_result" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#086a70;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="n:semantic:shape0" target="n:semantic_evidence:shape0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="384" y="104" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#e6f4f2;strokeColor=#086a70;strokeWidth=1.3333;shadow=0;" parent="n:system" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system:text1" value="第 5 章 · 检索可视化" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12.2667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:system" vertex="1">
+          <mxGeometry x="22.4167" y="14.5602" width="115.1667" height="15.5787" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system:text2" value="离线归档与交互复查" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:system" vertex="1">
+          <mxGeometry x="28.5" y="30.9185" width="103" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system_evidence" value="" style="group;html=0;connectable=0;" parent="1" vertex="1">
+          <mxGeometry x="384" y="200" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system_evidence:shape0" value="" style="rounded=1;absoluteArcSize=1;arcSize=10.6667;html=0;fillColor=#f3f6f8;strokeColor=#9dacb7;strokeWidth=0.96;shadow=0;" parent="n:system_evidence" vertex="1">
+          <mxGeometry x="0" y="0" width="160" height="57.3333" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system_evidence:text1" value="三谱浏览与结果切换" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=12;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:system_evidence" vertex="1">
+          <mxGeometry x="24" y="13.4843" width="112" height="15.24" as="geometry" />
+        </mxCell>
+        <mxCell id="n:system_evidence:text2" value="本地回环及缺件恢复" style="text;html=0;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontFamily=Microsoft YaHei;fontSize=11.0667;fontStyle=0;fontColor=#1e2935;spacing=0;whiteSpace=nowrap;overflow=visible;rounded=0;" parent="n:system_evidence" vertex="1">
+          <mxGeometry x="28.5" y="29.5851" width="103" height="14.0547" as="geometry" />
+        </mxCell>
+        <mxCell id="e:to_system" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#526475;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" target="n:system:shape0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="464" y="82.6667" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e:system_result" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#086a70;strokeWidth=1.6;startArrow=none;endArrow=block;endFill=1;endSize=6.4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="n:system:shape0" target="n:system_evidence:shape0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p:join:shape0" value="" style="ellipse;html=0;fillColor=#526475;strokeColor=none;strokeWidth=1.3333;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="277.4667" y="80.1333" width="5.0667" height="5.0667" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

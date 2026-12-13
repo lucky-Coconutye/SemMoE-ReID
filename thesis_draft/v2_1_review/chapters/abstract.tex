@@ -1,0 +1,22 @@
+%!TEX encoding = UTF-8 Unicode
+\begin{abstract}
+多模态目标重识别结合可见光（RGB）、近红外（NIR）与热红外（TIR）图像，在不同摄像头和成像条件下检索同一行人或车辆。低照度、视角变化和外观近似会削弱单一模态中的身份线索。本文以 MambaPro 为基础，从视觉特征增强、语义引导融合和检索结果可视化三个方面开展研究。
+
+提出多尺度混合专家视觉特征增强方法 MS-MoE。该方法对一维图块序列提取多尺度摘要，通过尺度专家和样本级门控更新各模态的全局标记，同时保留图块序列供跨模态聚合。分析给出了分组摘要与偏移均值的等价关系。RGBNT201 两次归档运行的验证峰值分别为 80.8\% mAP / 85.3\% Rank-1 和 80.5\% / 84.6\%。12 次同种子运行中有 11 次末轮 mAP 低于各自峰值，最大差为 2.0 个百分点。
+
+提出基于语义引导的跨模态融合方法。该方法构建分谱描述与离线文本缓存，并设计聚合后的训练侧文本融合（CMTF）与聚合前的检索侧语义引导（IMSG）。RGBNT201、RGBNT100 和 MSVR310 所选配置的训练期间最佳验证结果分别为 80.69\% / 84.2\%、86.32\% / 96.6\% 和 45.54\% / 62.6\%。在 MSVR310 同批次第 30 轮，两组仅文本配置的 mAP 分别低于基线 2.7 和 4.8 个百分点，视觉与文本联合配置高于基线 4.5 个百分点，表明不同配置下语义引导的表现存在差异。
+
+设计并实现离线检索可视化系统，以本地归档和轻量 HTTP 服务衔接离线计算与前端展示。系统支持三谱样本浏览、排序档位与模型角色切换，以及缺件回退。单机回环验证覆盖 836 组三谱样本的归档，代表性身份的四次图件响应与原文件的 SHA-256 摘要一致。
+\keywords{多模态目标重识别；多尺度特征增强；混合专家；语义引导跨模态融合；检索可视化系统}
+\end{abstract}
+
+\begin{enabstract}
+Multimodal object re-identification retrieves instances of the same person or vehicle across cameras using visible (RGB), near-infrared (NIR), and thermal infrared (TIR) images. Low illumination, changes in viewpoint, and similar appearances reduce the identity cues available in an individual modality. Building on MambaPro, this thesis studies visual feature enhancement, semantic fusion, and retrieval visualization.
+
+The proposed Multi-Scale Mixture-of-Experts module (MS-MoE) summarizes a one-dimensional sequence of patch tokens at multiple scales. Scale-specific experts and sample-dependent gating update each modality's global token, while the original patch sequence remains available for cross-modal aggregation. The analysis establishes the equivalence between the grouping operator and an affine combination of offset means. On RGBNT201, two archived runs reached peak validation scores of 80.8\% mean average precision (mAP) and 85.3\% Rank-1, and 80.5\% mAP and 84.6\% Rank-1, respectively. In 11 of 12 same-seed runs, final-epoch mAP was below its peak, with a maximum difference of 2.0 percentage points.
+
+The semantic fusion method caches descriptions for individual modalities offline and specifies two interfaces: post-aggregation Cross-Modal Text Fusion (CMTF) for training and pre-aggregation Inference-time Modal Semantic Guidance (IMSG) for retrieval. The selected configurations reached peak validation scores of 80.69\% mAP / 84.2\% Rank-1 on RGBNT201, 86.32\% / 96.6\% on RGBNT100, and 45.54\% / 62.6\% on MSVR310. At epoch 30 in one MSVR310 batch, the two text-only configurations scored 2.7 and 4.8 percentage points below the baseline in mAP, while the joint visual and text configuration scored 4.5 points higher.
+
+The offline retrieval visualization system connects archived results to a browser through a lightweight local file service. It supports browsing the three image modalities, switching ranking depths and model roles, and recovering from missing results. Local loopback tests covered an archive of 836 multimodal sample groups. All four result images checked for one representative identity matched the archived files by SHA-256.
+\enkeywords{Multimodal Object Re-Identification; Multi-Scale Feature Enhancement; Mixture of Experts; Semantic-Guided Cross-Modal Fusion; Retrieval Visualization System}
+\end{enabstract}

@@ -1,0 +1,42 @@
+%!TEX encoding = UTF-8 Unicode
+% 附录 B：跨数据集与视觉表征定性辅助材料及口径说明
+
+\chapter{跨数据集与视觉表征定性辅助材料及口径说明}\label{app:b}
+
+本附录集中收录正文第 3 章 3.4.3 节与第 4 章 4.4.2 节引用的三幅定性辅助图件（图~\ref{fig:B-1} 至图~\ref{fig:B-3}），并逐一明示其过滤口径、抽样边界与检查点核绑限制，以严格区隔于正文定量主表。
+
+\section{MSVR310 跨场景车辆查询精选 Top-10 定性案例}\label{sec:app-b-1}
+
+如图~\ref{fig:B-1} 所示，MSVR310 跨场景车辆查询 \texttt{000002}（关联联合配置运行 \texttt{Archive-MSVR-Joint}，双尺度 $[8,16]$ 视觉 MoE 与文本系数 $0.005$）采用三行按模态排版（依次为 RGB、NIR、TIR），前 10 位候选中命中 3 个同身份车辆样本，其余 7 个误排候选具有高度相似的车身轮廓、视角几何与热辐射分布。
+
+\textbf{单列于附录的强制口径说明}：MSVR310 正式训练与验证评估（正文表 4-1 与表 4-2）遵循官方跨场景协议，排除与查询\textbf{同身份且同场景（same PID \& same scene）}的图库样本；而历史可视化图集生成脚本统一执行\textbf{同身份同摄像头（same PID \& same camera）}过滤，且按顺序优先抽取 Top-10 至少含 1 个正例的查询。鉴于过滤口径差异与精选抽样倾向，本图单列于附录仅作跨场景误排外观示意，不得与表 4-2 定量结果直接混比。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/appB_1_msvr310_000002_top10.png}
+\caption{MSVR310 跨场景车辆查询 \texttt{000002} 精选 Top-10 跨模态检索定性案例}
+\label{fig:B-1}
+\hnuFigNote{三行依次对应 RGB、NIR 与 TIR 模态，蓝框为查询目标，绿框为同身份正例命中（3/10），红框为异身份误排项（7/10）。历史图集脚本采用同 PID 同 camera 排除，与 MSVR310 正式评估同 PID 同 scene 排除口径不同，单列于此严防混淆。}
+\end{figure}
+
+\section{RGBNT201 视觉特征 t-SNE 分布与 EigenCAM 显著性响应定性参考}\label{sec:app-b-2}
+
+图~\ref{fig:B-2} 和图~\ref{fig:B-3} 分别展示历史留存的三尺度特征分布和三谱 EigenCAM 响应。
+
+t-SNE 图中可观察到多个紧凑身份簇，也有同类分成若干局部簇的情况。EigenCAM 个例展示三谱在同一身份样本上的响应位置。两图为历史定性材料，其生成检查点和参数仍需与原运行登记核对。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/appB_2_tsne_multiview.png}
+\caption{RGBNT201 三尺度视觉特征 t-SNE 多视图聚类分布定性参考图}
+\label{fig:B-2}
+\hnuFigNote{展示 RGBNT201 的 30 个测试身份在不同特征视图中的投影。图中可观察到紧凑簇和同类多个局部簇。}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth,height=0.64\textheight,keepaspectratio]{figures/appB_3_eigencam_000299_reflow.pdf}
+\caption{RGBNT201 单样本（\texttt{000299}）跨模态 EigenCAM 显著性响应定性参考图}
+\label{fig:B-3}
+\hnuFigNote{上行为原图，下行为 EigenCAM 响应，三列依次为 RGB、NIR、TIR。两行均以原始归档图件重新编排。}
+\end{figure}

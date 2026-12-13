@@ -1,0 +1,38 @@
+%!TEX encoding = UTF-8 Unicode
+% 附录 A：自动同步自 thesis_draft/figures/fig3_2_replay_source_data.csv
+
+\chapter{RGBNT201 同种子 12 次历史复跑明细与核验表}\label{app:a}
+
+为支撑第 3 章 3.4.3 节关于三尺度动态多尺度混合专家视觉特征增强模块（MS-MoE，$\mathcal{S}=\{4,8,16\}$）选轮敏感性与同种子复跑波动的定量分析，本附录给出全部 12 次记录同一随机种子（\texttt{SEED=42}）历史运行的逐次峰值轮、固定第 60 轮验证 mAP 及峰末轮差值明细（表~\ref{tab:A-1}），与正文图~\ref{fig:3-2} 保持逐点一致。所有脱敏归档标识均已隐去本地路径与个人账号信息。
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201 三尺度动态 MS-MoE 同种子（\texttt{SEED=42}）12 次历史运行峰值轮与固定第 60 轮明细表}
+\label{tab:A-1}
+\begin{tabularx}{\textwidth}{C{0.65cm} C{1.15cm} C{1.55cm} C{1.05cm} C{1.45cm} C{1.55cm} C{1.35cm} L}
+\toprule
+\textbf{序号} & \textbf{标识} & \textbf{归档批次} & \textbf{峰值轮} & \textbf{峰值 mAP} & \textbf{60 轮 mAP} & \textbf{峰末差} & \textbf{正文对应与核验备注} \\
+ & & & & \textbf{（\%）} & \textbf{（\%）} & \textbf{（pp）} & \\
+\midrule
+  1 & \texttt{Oct-1} & 第一批次 & 45 & 80.3 & 79.7 & $-0.6$ & 同种子归档复跑 \\
+  2 & \texttt{Oct-2} & 第一批次 & 40 & 80.7 & 79.4 & $-1.3$ & 同种子归档复跑 \\
+  3 & \texttt{Oct-3} & 第一批次 & 55 & 80.2 & 80.0 & $-0.2$ & 同种子归档复跑 \\
+\midrule
+  4 & \texttt{Dec-1} & 第二批次 & 40 & 80.8 & 80.0 & $-0.8$ & 即正文 \texttt{Archive-MS3-A} \\
+  5 & \texttt{Dec-2} & 第二批次 & 40 & 79.1 & 78.3 & $-0.8$ & 同种子归档复跑 \\
+  6 & \texttt{Dec-3} & 第二批次 & 30 & 78.7 & 78.3 & $-0.4$ & 同种子归档复跑 \\
+  7 & \texttt{Dec-4} & 第二批次 & 55 & 78.5 & 78.4 & $-0.1$ & 同种子归档复跑 \\
+  8 & \texttt{Dec-5} & 第二批次 & 30 & 78.7 & 76.7 & $-2.0$ & 最大峰末轮回落 $-2.0$ pp \\
+  9 & \texttt{Dec-6} & 第二批次 & 55 & 80.5 & 80.4 & $-0.1$ & 即正文 \texttt{Archive-MS3-B} \\
+  10 & \texttt{Dec-7} & 第二批次 & 60 & 79.4 & 79.4 & $0.0$ & 即正文 \texttt{Archive-MS3-C}（末轮即峰值） \\
+  11 & \texttt{Dec-8} & 第二批次 & 55 & 79.1 & 78.9 & $-0.2$ & 同种子归档复跑 \\
+  12 & \texttt{Dec-9} & 第二批次 & 55 & 78.3 & 78.2 & $-0.1$ & 同种子归档复跑 \\
+\midrule
+\multicolumn{8}{p{\dimexpr\textwidth-2\tabcolsep\relax}}{\textbf{分批次统计汇总}：第一批次（3 次）峰值均值 $80.40 \pm 0.26\%$，第 60 轮均值 $79.70 \pm 0.30\%$；第二批次（9 次）峰值均值 $79.23 \pm 0.87\%$，第 60 轮均值 $78.73 \pm 1.10\%$；全部 12 次运行中 11 次末轮低于峰值轮（最大回落 $-2.0$ pp）。} \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{数据直接汇总自图~\ref{fig:3-2} 同源核验表（\texttt{fig3\_2\_replay\_source\_data.csv}），所有 mAP 数值均取自对应验证日志同轮原始记录；有效配置均为三尺度 $[4,8,16]$、3 路专家、动态门控（$\tau=0.7$、Top-$k$ 关闭）、批大小 32、$K=8$、初始学习率 $5\times 10^{-4}$、总计 60 轮且每 5 轮验证。本表仅刻画同种子归档运行的选轮回落与残余运行方差，不替代跨随机种子的统计误差区间。}
+\end{table}

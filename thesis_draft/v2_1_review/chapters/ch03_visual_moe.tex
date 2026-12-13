@@ -1,0 +1,360 @@
+%!TEX encoding = UTF-8 Unicode
+% 自动同步自 thesis_draft/chapters/ch03_visual_moe.md
+
+\chapter{多尺度混合专家视觉特征增强方法}\label{ch:3}
+
+本章提出多尺度混合专家视觉特征增强模块（MS-MoE），在共享 CLIP 输出端提取局部图块的一维多尺度摘要，并以条件加权的专家输出更新全局 CLS 标记。原图块序列继续进入 MA 扫描。下面按模型接入、分组与门控、算子性质和 RGBNT201 实验展开。
+
+\section{研究动机与总体架构}\label{sec:3-1}
+
+\subsection{多模态全局特征增强需求}\label{sec:3-1-1}
+
+在多模态目标重识别任务中，可见光、近红外与热红外三种成像模态分别捕捉目标的色彩纹理、低照度反射结构与热辐射轮廓\cite{zheng2021pfnet,wang2024top}。以 MambaPro\cite{wang2025mambapro} 为代表的先进框架采用共享参数的 CLIP 视觉变换器（ViT-B/16）\cite{radford2021clip,dosovitskiy2021vit} 编码三路图像，借助协同残差提示与并行前馈适配器完成模态对齐，再经状态空间聚合模块（Mamba Aggregation Module，AAM）实现跨模态交互。该框架在聚合端显式维持了全局分类标记（CLS token）与局部图块序列（patch tokens）两条并行通路：局部序列经状态空间扫描（Mamba）\cite{gu2024mamba} 聚合跨模态上下文，最终与原始 CLS token 拼接降维形成检索表征。
+
+进一步审视共享视觉编码器输出端至 AAM 入口之间的数据流，仍存在值得挖掘的表征增强空间。单模态图像经 CLIP 视觉编码器投影后，输出长度为 $N+1$ 的上下文化序列（第 0 位为全局 CLS token，其余 $N$ 位为按行优先展平的局部 patch tokens）。在原基线架构中，全局支路仅依赖骨干自注意力隐式汇总得到的单一 CLS 向量，缺少对单模态局部序列的显式多粒度统计补充；而在局部支路侧，AAM 内部的状态空间扫描对输入序列长度与二维空间排布高度敏感，若直接对 patch 序列执行裁剪或重排（如部分图块筛选方法\cite{zhang2024editor,xia2026trim}），容易破坏原基线的跨模态序列对齐结构，也不利于清晰界定视觉增强模块的独立作用。
+
+MS-MoE 通过一条旁路建立局部摘要与全局标记的联系。各模态共享卷积、尺度专家与门控参数，各自用本谱图块计算残差。以图~\ref{fig:4-2}(a) 的低光案例为例，采用不同长度的分组是为了在同一全局读出中汇集范围不同的外观信息，原有图块仍可在跨模态扫描中提供细粒度线索。
+
+\subsection{MS-MoE 模块在双路径主干中的接入架构}\label{sec:3-1-2}
+
+图~\ref{fig:3-1} 展示了 MS-MoE 模块在 MambaPro 双路径主干中的精确接入位置与张量流向。给定一组同步配对的多模态目标图像 $(I^{(R)}, I^{(N)}, I^{(T)})$，其中 $m \in \{R, N, T\}$ 分别表示 RGB、NIR 与 TIR 模态，每幅图像在 RGBNT201 标准协议下统一缩放至 $256 \times 128$ 像素。三路图像依次送入同一套共享参数的 CLIP ViT-B/16 视觉编码器（图块尺寸 $16 \times 16$，步长 $[16, 16]$，集成相机视角侧信息嵌入 SIE\cite{he2021transreid} 以及逐层协同提示与并行适配器）。由于输入空间图块网格尺寸为 $H_p \times W_p = (256/16) \times (128/16) = 16 \times 8$，且各层追加的模态提示标记在每个 Transformer 残差块末端均被剥离，编码器经末层归一化与 $768 \to 512$ 线性投影后，对每个模态均输出形状一致的上下文化序列张量 $X^{(m)} \in \mathbb{R}^{(N+1)\times D}$，其中局部图块数量 $N = 128$，特征维度 $D = 512$。
+
+\begin{figure}[htbp]
+\centering
+\hnuDrawioGraphic{fig3_1_ms_moe_architecture}{0.98\textwidth}{图 3-1 多尺度混合专家视觉特征增强模块（MS-MoE）与 AAM 分流聚合总体架构图}
+\caption{多尺度混合专家视觉特征增强模块（MS-MoE）与 AAM 分流聚合总体架构图}
+\label{fig:3-1}
+\hnuFigNote{（a）共享 CLIP 输出被分成原始 patch 与 CLS 两路。原 patch 同时进入 MA 扫描和 MS-MoE，专家融合结果以残差形式更新 CLS，最后在 AAM 端完成拼接投影。（b）以 16 个令牌示意三个分组尺度。各尺度卷积核宽与步长相同，三个专家均参与前向计算。}
+\end{figure}
+
+在进入 AAM 聚合模块之前，网络沿序列维度将模态 $m$ 的编码输出切分为原始全局标记 $c^{(m)} = X^{(m)}_{0} \in \mathbb{R}^{D}$ 与一维展平局部序列 $\mathbf{x}^{(m)} = X^{(m)}_{1:N} \in \mathbb{R}^{N \times D}$。MS-MoE 模块仅接收 $\mathbf{x}^{(m)}$ 作为输入，通过并行的多尺度一维分组卷积提取不同粒度的尺度摘要，再经三路尺度专属专家网络、样本条件门控加权与最终投影层输出单模态增强向量 $f_{\text{moe}}^{(m)} \in \mathbb{R}^{D}$。随后，增强向量通过恒等残差连接更新全局标记，得到 $\tilde{c}^{(m)} = c^{(m)} + f_{\text{moe}}^{(m)}$，并与\textbf{未经修改的原始局部序列} $\mathbf{x}^{(m)}$ 重新沿序列维度拼接为 $\tilde{X}^{(m)} = [\tilde{c}^{(m)};\, \mathbf{x}^{(m)}] \in \mathbb{R}^{(N+1)\times D}$。
+
+当三路重组后的特征序列 $(\tilde{X}^{(R)}, \tilde{X}^{(N)}, \tilde{X}^{(T)})$ 进入 AAM 模块时，AAM 在入口处立即再次分离出增强全局标记 $(\tilde{c}^{(R)}, \tilde{c}^{(N)}, \tilde{c}^{(T)})$ 与原始局部序列 $(\mathbf{x}^{(R)}, \mathbf{x}^{(N)}, \mathbf{x}^{(T)})$。两层堆叠的跨模态状态空间扫描块（\texttt{MM\_\allowbreak{}SS2D}）\textbf{仅作用于原始局部序列}，增强后的 CLS 标记绕过状态空间扫描，在扫描结束后与对应模态的局部序列均值拼接并线性降维。由此可见，MS-MoE 在前向传播中保持了状态空间跨模态局部交互算子的完整拓扑，其核心机制聚焦于单模态 CLS 全局表征的多尺度残差增强，并在端到端训练中经反向传播协同塑形共享视觉骨干的特征分布。
+
+\section{一维多尺度分组与混合专家增强机制}\label{sec:3-2}
+
+\subsection{一维等长分组卷积与尺度摘要算子}\label{sec:3-2-1}
+
+多尺度视觉表征在目标重识别中已被广泛证明有助于同时捕获细粒度局部配饰与宏观躯干轮廓\cite{zhou2019osnet,yu2025wtsf}。在传统卷积神经网络中，多尺度特征通常借助不同感受野的二维空间卷积核实现；而在视觉变换器编码器输出端，局部特征天然组织为一维展平序列 $\mathbf{x}^{(m)} = \{x^{(m)}_0, x^{(m)}_1, \dots, x^{(m)}_{N-1}\} \in \mathbb{R}^{N \times D}$。为此，本模块直接在展平序列维度上构造固定等长的一维分组卷积摘要算子，避免了额外的二维网格重塑与跨边界填充开销。
+
+需要明确的是，本文定义的尺度集合 $\mathcal{S} = \{4, 8, 16\}$ 表征\textbf{一维令牌序列上连续 4、8、16 个 patch tokens 的分组长度}，而非二维空间上的 $4 \times 4$、$8 \times 8$ 或 $16 \times 16$ 图像块窗口。在 $256 \times 128$ 输入分辨率对应的 $16 \times 8$ 二维图块网格上，水平方向宽度为 8 个图块，因此按行优先展平为一维序列（$N=128$）后，尺度 $s=4$ 恰好对应半行水平连续局部区域，$s=8$ 对应一整行横向身体切片，$s=16$ 对应连续两行较大范围的躯干或下肢区域，在几何上自然形成了由细到粗的水平条带层次划分。
+
+具体计算时，首先将局部特征序列转置为通道优先格式 $\mathbf{x}^{(m)\top} \in \mathbb{R}^{D \times N}$。对于尺度集合 $\mathcal{S} = \{s_1, \dots, s_K\}$（标准三尺度配置下 $K=3$，依次取 $s_1=4, s_2=8, s_3=16$），为每个尺度配置一个独立的带偏置一维卷积层 \texttt{Conv1d(in\_\allowbreak{}channels=D, out\_\allowbreak{}channels=D, kernel\_\allowbreak{}size=s, stride=s, padding=0)}。由于步长严格等于核宽且无零填充，各卷积窗口在序列上互不重叠，共划分出 $Q_s = \lfloor N / s \rfloor$ 个完整分组。当序列长度满足 $N \ge s$ 时，第 $q$ 个完整分组（$q \in \{0, 1, \dots, Q_s - 1\}$）的局部仿射输出向量 $u^{(m)}_{s,q} \in \mathbb{R}^{D}$ 定义为：
+
+\begin{equation}\label{eq:3-1}
+u^{(m)}_{s,q} = b_s + \sum_{r=0}^{s-1} W_{s,r}\, x^{(m)}_{qs + r}, \quad q = 0, 1, \dots, Q_s - 1
+\end{equation}
+
+其中，$W_{s,r} \in \mathbb{R}^{D \times D}$ 表示尺度 $s$ 对应一维卷积核在第 $r$ 个组内偏移位置上的权重矩阵，$b_s \in \mathbb{R}^{D}$ 为该卷积层的可学习偏置向量。若序列长度 $N$ 不能被 $s$ 整除，末尾不足一个完整分组的 $N - Q_s s$ 个尾部令牌在无填充步长卷积中被自然略过；在标准 RGBNT201 输入（$N=128$）下，三个尺度对应的分组数分别为 $Q_4 = 32$、$Q_8 = 16$ 与 $Q_{16} = 8$，均满足整除条件而无尾部截断。随后，对完整分组的输出序列施加一维自适应全局平均池化，压缩生成尺度 $s$ 的单模态摘要向量 $z^{(m)}_s \in \mathbb{R}^{D}$；针对异常短序列（$N < s$），算子自动回退至原始序列全局平均池化。综上，尺度摘要算子的分段定义可统一写作：
+
+\begin{equation}\label{eq:3-2}
+z^{(m)}_s =
+\begin{cases}
+\dfrac{1}{Q_s} \displaystyle\sum_{q=0}^{Q_s - 1} u^{(m)}_{s,q}, & N \ge s \\[12pt]
+\dfrac{1}{N} \displaystyle\sum_{i=0}^{N-1} x^{(m)}_i, & N < s
+\end{cases}
+\end{equation}
+
+由于 MS-MoE 模块集成于共享视觉编码器输出端，式~\eqref{eq:3-1}与式~\eqref{eq:3-2}对应的三路尺度卷积核 $\{W_{s,r}, b_s\}_{s \in \mathcal{S}}$ 在 RGB、NIR 与 TIR 三个模态之间\textbf{完全共享参数}，既压缩了总参数规模，又促使卷积核学习跨模态通用的空间条带统计模式。在 $D=512$ 且 $\mathcal{S}=\{4, 8, 16\}$ 时，三个一维卷积层的参数量分别为 $4 \times 512^2 + 512 = 1{,}049{,}088$、$8 \times 512^2 + 512 = 2{,}097{,}664$ 与 $16 \times 512^2 + 512 = 4{,}194{,}816$，合计 $7{,}341{,}568$（约 $7.34\text{M}$）。
+
+\subsection{尺度专属专家网络与样本条件门控融合}\label{sec:3-2-2}
+
+提取各尺度的单模态摘要集合 $\{z^{(m)}_{s_1}, \dots, z^{(m)}_{s_K}\}$ 后，若采用静态线性拼接融合，所有样本将被迫共享固定不变的尺度权重，难以适应实际监控中遮挡比例、低照度噪声与背景干扰的剧烈变化。受混合专家（Mixture-of-Experts，MoE）条件计算范式\cite{shazeer2017moe,fedus2022switch} 及多模态重识别专家分工研究\cite{wang2025demo,feng2025mfrnet,ren2025mosce} 的启发，本模块进一步设计“尺度专属专家网络 + 样本条件门控网络”的两级自适应融合结构。
+
+\textbf{尺度专属专家网络（Scale-Specific Experts）。} 模块为每个尺度 $s_k \in \mathcal{S}$ 独立配对一个专属专家网络 $E_k(\cdot)$（$k = 1, \dots, K$），将线性分组摘要映射至更具判别性的非线性特征空间。每个专家采用带恒等残差连接的两层前馈感知机结构：依次经过线性升维（$D \to D_{\text{hid}}$，默认隐藏维 $D_{\text{hid}} = 1024$）、GELU 激活函数、比例为 $0.1$ 的 Dropout 正则化及线性降维（$D_{\text{hid}} \to D$），再与输入摘要相加。由于输入与输出维度均为 $D=512$，残差路径保持恒等映射，第 $k$ 个专家的前向变换表示为：
+
+\begin{equation}\label{eq:3-3}
+h^{(m)}_k = E_k\!\left(z^{(m)}_{s_k}\right) = z^{(m)}_{s_k} + W^{(k)}_2 \,\mathrm{Dropout}\!\Big(\mathrm{GELU}\!\big(W^{(k)}_1 z^{(m)}_{s_k} + b^{(k)}_1\big)\Big) + b^{(k)}_2
+\end{equation}
+
+式~\eqref{eq:3-3}中第一层参数 $W^{(k)}_1 \in \mathbb{R}^{1024 \times 512}$ 采用适应 GELU 激活的 Kaiming 正态初始化，第二层参数 $W^{(k)}_2 \in \mathbb{R}^{512 \times 1024}$ 采用 Xavier 均匀初始化，偏置项 $b^{(k)}_1, b^{(k)}_2$ 均初始化为零。单个专家网络的参数量为 $(512 \times 1024 + 1024) + (1024 \times 512 + 512) = 1{,}050{,}112$，三尺度配置下三个专属专家合计 $3{,}150{,}336$（约 $3.15\text{M}$）参数。
+
+\textbf{样本条件门控网络（Sample-Conditional Gating Network）。} 为实现尺度权重的逐样本自适应调节，门控网络 $G(\cdot)$ 以全部尺度摘要的拼接向量 $z^{(m)}_{\text{cat}} = [z^{(m)}_{s_1}\,\|\,\cdots\,\|\,z^{(m)}_{s_K}] \in \mathbb{R}^{KD}$（三尺度下为 $1536$ 维）作为输入，依次经线性降维（$KD \to KD/2$，即 $1536 \to 768$）、层归一化（LayerNorm）、GELU 激活、Dropout（$0.1$）与输出投影层（$768 \to K$）生成样本条件逻辑得分 $\ell^{(m)} = G(z^{(m)}_{\text{cat}}) \in \mathbb{R}^{K}$。为避免训练初期随机投影幅值过大导致 Softmax 路由过早坍缩至单一专家，门控输出层权重专门在极小区间 $[-10^{-4}, 10^{-4}]$ 内均匀初始化、偏置置零，从而确保训练初始阶段各专家获得近似均匀的权重 $[1/K, \dots, 1/K]$。随后，逻辑得分经温度系数 $\tau > 0$（RGBNT201 主配置中 $\tau = 0.7$）缩放并执行 Softmax 归一化，得到样本条件路由权重向量 $w^{(m)} \in \Delta^{K-1}$：
+
+\begin{equation}\label{eq:3-4}
+w^{(m)}_k = \frac{\exp\!\left(\ell^{(m)}_k / \tau\right)}{\sum_{j=1}^{K} \exp\!\left(\ell^{(m)}_j / \tau\right)}, \quad k = 1, \dots, K
+\end{equation}
+
+主配置采用全专家密集加权。固定融合对照将归一化常数权重广播至批次维度；实现也保留 Top-$k$ 权重掩蔽接口，各专家的特征前向仍完整执行。
+
+按式~\eqref{eq:3-4}对各专家输出加权求和得到 $\sum_{k=1}^{K} w^{(m)}_k h^{(m)}_k$ 后，特征经一层最终融合投影 $\Phi_{\text{final}}(\cdot)$（由 \texttt{Linear(512, 512)}、LayerNorm、GELU 与 Dropout(0.1) 顺序构成）生成单模态视觉增强向量：
+
+\begin{equation}\label{eq:3-5}
+f^{(m)}_{\text{moe}} = \Phi_{\text{final}}\!\left(\sum_{k=1}^{K} w^{(m)}_k h^{(m)}_k\right)
+\end{equation}
+
+统计式~\eqref{eq:3-5}对应融合支路的前向活跃参数量可知：门控网络包含 $(1536 \times 768 + 768) + (768 \times 2) + (768 \times 3 + 3) = 1{,}184{,}259$（约 $1.18\text{M}$）参数，最终融合层包含 $(512 \times 512 + 512) + (512 \times 2) = 263{,}680$（约 $0.26\text{M}$）参数。汇总一维分组卷积（$7{,}341{,}568$）、三路专属专家（$3{,}150{,}336$）、样本条件门控（$1{,}184{,}259$）与最终融合层（$263{,}680$），\textbf{标准三尺度 MS-MoE 模块的前向活跃总参数量为 $11{,}939{,}843$（约 $11.94\text{M}$）}，且在 RGB、NIR 与 TIR 三个模态间完全共享。
+
+\textbf{门控辅助正则损失。} 为引导动态门控在优化过程中兼顾负载均衡与专家差异化，模块引入包含三项正则约束的辅助损失 $\mathcal{L}_{\text{moe}}$。记当前小批次（批大小 $B$）的样本权重矩阵为 $W \in \mathbb{R}^{B \times K}$，第 $k$ 个专家的批平均使用率为 $\bar{w}_k = \frac{1}{B}\sum_{b=1}^{B} W_{b,k}$，均匀目标值为 $e = 1/K$，相对偏离度记为 $d_k = |\bar{w}_k - e| / e$。三项辅助损失分别定义如下：
+
+\begin{enumerate}
+\item \textbf{软阈值平衡损失（Balance Loss）}：仅对超出容忍阈值 $\delta = 0.3$ 的显著偏离施加二次惩罚，为尺度间的合理任务偏好保留弹性空间：
+\begin{equation}\label{eq:3-6}
+\mathcal{L}_{\text{bal}} = \frac{1}{K} \sum_{k=1}^{K} \Big(\max(0,\, d_k - \delta)\Big)^2
+\end{equation}
+
+\item \textbf{归一化基尼稀疏损失（Sparsity Loss）}：度量单样本路由分布偏离均匀分布的集中度（完全集中时取 0，完全均匀时取 1）：
+\begin{equation}\label{eq:3-7}
+\mathcal{L}_{\text{spa}} = \frac{1}{B} \sum_{b=1}^{B} \frac{1 - \sum_{k=1}^{K} W_{b,k}^2}{1 - 1/K}
+\end{equation}
+
+\item \textbf{非对角相关性多样性损失（Diversity Loss）}：将样本权重行向量按 $L_2$ 范数归一化为 $\tilde{W}$，计算专家相关矩阵 $C = \tilde{W}^\top \tilde{W} \in \mathbb{R}^{K \times K}$ 的非对角元素均值，抑制不同专家路由激活的共线性（实现上随批大小 $B$ 线性缩放）：
+\begin{equation}\label{eq:3-8}
+\mathcal{L}_{\text{div}} = \frac{1}{K(K-1)} \sum_{i \neq j} C_{ij}
+\end{equation}
+
+\end{enumerate}
+
+综合式~\eqref{eq:3-6}、式~\eqref{eq:3-7}与式~\eqref{eq:3-8}，总辅助正则项写作 $\mathcal{L}_{\text{moe}} = \lambda_{\text{bal}}\mathcal{L}_{\text{bal}} + \lambda_{\text{spa}}\mathcal{L}_{\text{spa}} + \lambda_{\text{div}}\mathcal{L}_{\text{div}}$。在 RGBNT201 主配置中，三项系数分别设为 $\lambda_{\text{bal}} = 0.001$、$\lambda_{\text{spa}} = 0.0001$ 与 $\lambda_{\text{div}} = 0.001$，同时为门控网络设置基准学习率 $0.01$ 倍的独立学习率因子以平稳路由演化。在共享编码器按 \texttt{RGB $\to$ NIR $\to$ TIR} 顺序前向传播的执行链路下，训练与验证阶段缓存的 \texttt{current\_\allowbreak{}expert\_\allowbreak{}weights} 张量对应末端 TIR 模态输出，为 3.4.3 节精准解读路由日志提供了明确上下文。
+
+\subsection{CLS 残差增强、AAM 分流聚合与算法流程}\label{sec:3-2-3}
+
+生成单模态视觉增强向量 $f^{(m)}_{\text{moe}} \in \mathbb{R}^{D}$ 后，模块以单位系数残差回注至对应模态的原始全局标记 $c^{(m)}$，并与保持原样的局部 patch 序列重新拼合：
+
+\begin{equation}\label{eq:3-9}
+\tilde{c}^{(m)} = c^{(m)} + f^{(m)}_{\text{moe}}, \qquad \tilde{X}^{(m)} = \left[\tilde{c}^{(m)};\, x^{(m)}_0, \dots, x^{(m)}_{N-1}\right] \in \mathbb{R}^{(N+1)\times D}
+\end{equation}
+
+经式~\eqref{eq:3-9}重组的三路特征序列进入 AAM 模块后，在入口处再次拆分为增强全局标记 $(\tilde{c}^{(R)}, \tilde{c}^{(N)}, \tilde{c}^{(T)})$ 与原始局部序列 $(\mathbf{x}^{(R)}, \mathbf{x}^{(N)}, \mathbf{x}^{(T)})$。两层堆叠的跨模态状态空间块 \texttt{MM\_\allowbreak{}SS2D} 仅对三路原始局部序列执行跨模态扫描，输出交互更新后的局部序列 $(\hat{\mathbf{x}}^{(R)}, \hat{\mathbf{x}}^{(N)}, \hat{\mathbf{x}}^{(T)})$，并分别取序列均值 $\bar{\hat{x}}^{(m)} = \frac{1}{N}\sum_{i=0}^{N-1} \hat{x}^{(m)}_i$。随后，各模态通过独立的层归一化与线性降维层（\texttt{LayerNorm(2D) $\to$ Linear(2D, D)}）融合增强后的 CLS 标记与状态空间扫描局部均值，最终拼接三模态输出构成 $3D = 1536$ 维联合检索表征 $F_{\text{fuse}}$（对应式~\eqref{eq:2-6}中经多尺度视觉增强后的 AAM 聚合表征 $F_{\text{AAM}}$）：
+
+\begin{equation}\label{eq:3-10}
+f^{(m)}_{\text{out}} = \mathrm{LinearRed}_m\!\Big(\mathrm{LayerNorm}\!\big([\tilde{c}^{(m)}\,\|\,\bar{\hat{x}}^{(m)}]\big)\Big), \quad m \in \{R, N, T\}
+\end{equation}
+
+\begin{equation}\label{eq:3-11}
+F_{\text{fuse}} = \left[f^{(R)}_{\text{out}}\,\|\,f^{(N)}_{\text{out}}\,\|\,f^{(T)}_{\text{out}}\right] \in \mathbb{R}^{3D}
+\end{equation}
+
+训练阶段（\texttt{DIRECT=1}、\texttt{MAMBA=True}），网络并行监督两条联合分支：一是三模态增强全局标记的直接拼接 $F_{\text{ori}} = [\tilde{c}^{(R)}\,\|\,\tilde{c}^{(N)}\,\|\,\tilde{c}^{(T)}]$，二是式~\eqref{eq:3-10}与式~\eqref{eq:3-11}输出的 AAM 聚合表征 $F_{\text{fuse}}$。两条分支各自经独立 BNNeck（无偏置批归一化）\cite{luo2019bag} 与无偏置分类头计算带标签平滑的身份交叉熵损失 $\mathcal{L}_{\text{ID}}$（权重 $0.25$）及难样本挖掘三元组损失 $\mathcal{L}_{\text{Tri}}$（权重 $1.0$）\cite{hermans2017triplet}，叠加 MoE 辅助正则项构成端到端总损失：
+
+\begin{equation}\label{eq:3-12}
+\mathcal{L}_{\text{total}} = \sum_{b \in \{\text{ori}, \text{fuse}\}} \left(0.25\,\mathcal{L}_{\text{ID}}^{(b)} + 1.0\,\mathcal{L}_{\text{Tri}}^{(b)}\right) + \mathcal{L}_{\text{moe}}
+\end{equation}
+
+训练阶段依据式~\eqref{eq:3-12}联合反向传播优化；推理与检索评测阶段，网络输出 $F_{\text{fuse}} \in \mathbb{R}^{1536}$ 并经 $L_2$ 归一化后完成跨摄像头相似度排序。算法 3-1 总结了 MS-MoE 多尺度视觉特征增强模块的完整前向计算流程。
+
+\begin{algorithm}[htbp]
+\caption{多尺度混合专家视觉特征增强（MS-MoE）前向传播流程}
+\label{alg:3-1}
+\small
+\KwIn{配对多模态图像 $\{I^{(R)}, I^{(N)}, I^{(T)}\}$，尺度集合 $\mathcal{S}=\{4, 8, 16\}$，温度 $\tau$，固定门标志 $\mathrm{use\_fixed}$}
+\KwOut{多模态联合检索表征 $F_{\text{fuse}} \in \mathbb{R}^{B \times 3D}$（训练期同步返回 $F_{\text{ori}}$ 及两路分类得分）}
+\For{$m \in \{R, N, T\}$}{
+  $X^{(m)} \leftarrow \mathrm{SharedCLIP\_ViT}(I^{(m)}, \mathrm{cv\_embed}, \mathrm{modality}=m)$ \tcp*{形状 $[B, N+1, D]$，$N=128, D=512$}
+  $c^{(m)} \leftarrow X^{(m)}_{:, 0, :}$ \tcp*{原始 CLS token：$[B, D]$}
+  $\mathbf{x}^{(m)} \leftarrow X^{(m)}_{:, 1:, :}$ \tcp*{一维展平 patch 序列：$[B, N, D]$}
+  \For{$k \leftarrow 1$ \KwTo $|\mathcal{S}|$}{
+    $s \leftarrow \mathcal{S}[k]$\;
+    \eIf{$N \ge s$}{
+      $U_s \leftarrow \mathrm{Conv1d}_s(\mathrm{Transpose}(\mathbf{x}^{(m)}))$ \tcp*{kernel=$s$, stride=$s$, padding=0}
+      $z_k \leftarrow \mathrm{AdaptiveAvgPool1d}(U_s, 1)$ \tcp*{尺度摘要向量：$[B, D]$}
+    }{
+      $z_k \leftarrow \mathrm{AdaptiveAvgPool1d}(\mathrm{Transpose}(\mathbf{x}^{(m)}), 1)$ \tcp*{短序列全局均值回退}
+    }
+    $h_k \leftarrow E_k(z_k)$ \tcp*{尺度专属专家（两层 MLP + 恒等残差）：$[B, D]$}
+  }
+  \eIf{$\mathrm{use\_fixed}$}{
+    $w^{(m)} \leftarrow \mathrm{Expand}(\mathrm{Normalize}(\mathrm{fixed\_weights}), B)$ \tcp*{静态权重对照模式：$[B, |\mathcal{S}|]$}
+  }{
+    $z_{\text{cat}} \leftarrow \mathrm{Concat}([z_1, \dots, z_{|\mathcal{S}|}], \mathrm{dim}=-1)$ \tcp*{$[B, |\mathcal{S}|D]$}
+    $w^{(m)} \leftarrow \mathrm{Softmax}(\mathrm{GatingMLP}(z_{\text{cat}}) / \tau, \mathrm{dim}=-1)$ \tcp*{样本条件密集路由权重}
+  }
+  $f_{\text{moe}}^{(m)} \leftarrow \Phi_{\text{final}}\!\left(\sum_{k=1}^{|\mathcal{S}|} w_k^{(m)} h_k\right)$ \tcp*{密集加权融合 + Linear-LN-GELU：$[B, D]$}
+  $\tilde{c}^{(m)} \leftarrow c^{(m)} + f_{\text{moe}}^{(m)}$ \tcp*{CLS 残差回注：$[B, D]$}
+  $\tilde{X}^{(m)} \leftarrow \mathrm{Concat}([\mathrm{Unsqueeze}(\tilde{c}^{(m)}, 1),\, \mathbf{x}^{(m)}], 1)$ \tcp*{原 patch 序列保持无损}
+}
+$(\hat{\mathbf{x}}^{(R)}, \hat{\mathbf{x}}^{(N)}, \hat{\mathbf{x}}^{(T)}) \leftarrow \mathrm{MM\_SS2D\_Blocks}(\mathbf{x}^{(R)}, \mathbf{x}^{(N)}, \mathbf{x}^{(T)})$ \tcp*{AAM 仅对原 patch 扫描}
+\For{$m \in \{R, N, T\}$}{
+  $\bar{\hat{x}}^{(m)} \leftarrow \mathrm{Mean}(\hat{\mathbf{x}}^{(m)}, \mathrm{dim}=1)$ \tcp*{扫描后局部均值：$[B, D]$}
+  $f_{\text{out}}^{(m)} \leftarrow \mathrm{LinearRed}_m\!\big(\mathrm{LayerNorm}(\mathrm{Concat}([\tilde{c}^{(m)}, \bar{\hat{x}}^{(m)}]))\big)$\;
+}
+$F_{\text{fuse}} \leftarrow \mathrm{Concat}([f_{\text{out}}^{(R)}, f_{\text{out}}^{(N)}, f_{\text{out}}^{(T)}], \mathrm{dim}=-1)$ \tcp*{最终 1536 维多模态联合表示}
+\Return $F_{\text{fuse}}$\;
+\end{algorithm}
+
+\section{分组统计的代数性质与机理讨论}\label{sec:3-3}
+
+本节在固定上游 CLIP 特征的条件下推导一维分组摘要的等价形式。偏移均值解释前端保留了哪些局部统计，以及这些统计如何随尺度嵌套。后续实验据此讨论分组尺度、容量和门控方式。
+
+\subsection{偏移均值等价性与同偏移置换不变性}\label{sec:3-3-1}
+
+考虑任意单一模态（为简洁省去上标 $(m)$）的固定局部特征序列 $\mathbf{x} = \{x_0, x_1, \dots, x_{N-1}\} \subset \mathbb{R}^D$。当 $N \ge s$ 时，记完整分组数为 $Q_s = \lfloor N / s \rfloor$。将式~\eqref{eq:3-1}代入式~\eqref{eq:3-2}的全局平均池化表达式，利用矩阵线性变换与有限求和的可交换性，可得如下精确恒等变形：
+
+\begin{equation}\label{eq:3-13}
+\begin{aligned}
+z_s &= \frac{1}{Q_s} \sum_{q=0}^{Q_s - 1} \left( b_s + \sum_{r=0}^{s-1} W_{s,r}\, x_{qs+r} \right) \\
+&= b_s + \sum_{r=0}^{s-1} W_{s,r} \left( \frac{1}{Q_s} \sum_{q=0}^{Q_s - 1} x_{qs+r} \right)
+\end{aligned}
+\end{equation}
+
+定义序列在尺度 $s$ 下对应组内偏移（相位）$r \in \{0, 1, \dots, s-1\}$ 的\textbf{组间偏移均值向量}为：
+
+\begin{equation}\label{eq:3-14}
+\mu_{s,r}(\mathbf{x}) \triangleq \frac{1}{Q_s} \sum_{q=0}^{Q_s - 1} x_{qs + r} \in \mathbb{R}^{D}
+\end{equation}
+
+于是，式~\eqref{eq:3-13}可化简为各相位偏移均值的线性仿射组合：
+
+\begin{equation}\label{eq:3-15}
+z_s = b_s + \sum_{r=0}^{s-1} W_{s,r}\, \mu_{s,r}(\mathbf{x})
+\end{equation}
+
+由式~\eqref{eq:3-14}与式~\eqref{eq:3-15}可直接导出 MS-MoE 分组前端的三条核心数学性质：
+
+\textbf{性质 3.1（同偏移置换不变性，Offset-Preserving Permutation Invariance）。} 对任意给定尺度 $s \le N$ 与任意固定组内偏移 $r \in \{0, \dots, s-1\}$，设 $\pi_r$ 为分组索引集 $\{0, 1, \dots, Q_s - 1\}$ 上的任意双射置换。若构造新序列 $\mathbf{x}'$ 满足对所有 $q \in \{0, \dots, Q_s - 1\}$ 与 $r \in \{0, \dots, s-1\}$ 均有 $x'_{qs+r} = x_{\pi_r(q)s + r}$，则依据加法交换律必有 $\mu_{s,r}(\mathbf{x}') = \mu_{s,r}(\mathbf{x})$，从而：
+
+\begin{equation}\label{eq:3-16}
+z_s(\mathbf{x}') \equiv z_s(\mathbf{x})
+\end{equation}
+
+性质 3.1 与式~\eqref{eq:3-16}揭示了该算子的精确归纳偏置：由于一维分组卷积之后直接施加全局平均池化而未经逐窗口非线性激活，新增前端实质上充当\textbf{按模 $s$ 周期相位划分的线性均值聚合器}，并不直接计算单个局部窗口内部相邻图块的非线性高阶共现。在 RGBNT201 标准网格（$N=128$，对应 $16 \times 8$ 行优先排布）上，这一代数结构具有清晰的几何解释：尺度 $s=8$ 的 8 个相位均值 $\mu_{8,r}$ 恰好等于图像网格第 $r$ 列（$r=0,\dots,7$）自顶向下全部 16 个图块的\textbf{纵向列均值}；尺度 $s=4$ 的 4 个相位均值等价于左右半列折叠后的 4 组周期列均值；尺度 $s=16$ 则区分奇偶行，形成 16 组按奇偶行交替采样的纵向列均值，为后续专家网络提供了不同粒度的空间相位投影基。
+
+\textbf{性质 3.2（尾部截断与短序列退化边界）。} 当 $s \nmid N$ 时，索引位于 $\{Q_s s, \dots, N-1\}$ 的末尾 $N - Q_s s$ 个令牌在式~\eqref{eq:3-14}中不参与均值统计；当 $N < s$ 时，式~\eqref{eq:3-2}自动退化为全序列等权平均。在本文 RGBNT201 标准配置（$N=128$）下，$4 \mid 128$、$8 \mid 128$ 且 $16 \mid 128$，全部三个尺度均严格无尾部信息截断。
+
+\textbf{性质 3.3（$16 \mid N$ 条件下的相位嵌套关系）。} 当序列长度满足 $16 \mid N$（如标准配置 $N=128$，此时 $Q_{16}=8$、$Q_8=16$、$Q_4=32$）时，较小尺度 $s=4$ 与 $s=8$ 的全部相位均值均可由最大尺度 $s=16$ 的 16 个相位均值通过确定性线性平均严格重构：
+
+\begin{equation}\label{eq:3-17}
+\mu_{8, r}(\mathbf{x}) = \frac{1}{2}\Big(\mu_{16, r}(\mathbf{x}) + \mu_{16, r+8}(\mathbf{x})\Big), \qquad r \in \{0, \dots, 7\}
+\end{equation}
+
+\begin{equation}\label{eq:3-18}
+\mu_{4, r}(\mathbf{x}) = \frac{1}{4}\sum_{j=0}^{3} \mu_{16, r + 4j}(\mathbf{x}), \qquad r \in \{0, \dots, 3\}
+\end{equation}
+
+式~\eqref{eq:3-17}与式~\eqref{eq:3-18}表明，在固定输入张量空间中，$s=4$ 与 $s=8$ 的线性充分统计量均嵌套于 $s=16$ 所张成的相位子空间之内。同时需要指出，这一线性嵌套关系并不意味着多尺度专家分支在端到端神经网络优化中趋于冗余：一方面，不同尺度在式~\eqref{eq:3-15}中配备独立的仿射投影权重 $W_{s,r}$ 并接入各自专属的非线性专家网络 $E_k$，在优化空间中形成了差异化的结构化参数先验与梯度流形；另一方面，上述代数解析针对固定上游序列 $\mathbf{x}$ 的单步算子表达，而在端到端训练中，上游 CLIP 12 层自注意力已经编码了丰富的二维位置与上下文关系，多尺度专家回传的差异化梯度亦会经由共享适配器反向塑形局部图块表征。
+
+\subsection{表达边界与机制消融维度设计}\label{sec:3-3-2}
+
+结合 3.2 节的参数结构核算（活跃参数约 $11.94\text{M}$）与 3.3.1 节的代数性质，全面剖析 MS-MoE 模块在多模态目标重识别中的性能作用机制，可沿着四个核心归因维度展开系统检验：
+
+\begin{enumerate}
+\item \textbf{容量与接入位置。} 比较相同位置、等预算的池化与 MLP 残差，可以检验引入不同尺度的额外作用。
+\item \textbf{尺度组合。} 比较同尺度专家与异尺度专家的配置，可以区分多分支容量与分组尺度的作用。
+\item \textbf{训练期动态分工与推理期样本自适应}：样本条件门控网络在训练阶段可通过动态梯度分配促进专家分工，在推理阶段则可根据单样本特征动态调整融合比重。检验推理期样本自适应的独立价值，可在同一已训练动态检查点上将运行时门控输出替换为校准集统计冻结的静态权重，从而将训练期效应与推理期效应彻底解耦。
+\item \textbf{训练配方对齐与固定轮次评估}：批大小、每身份采样数 $K$、学习率调度、双向扫描开关（\texttt{MAMBA\_\allowbreak{}BI}）以及验证选轮口径都会对重识别指标产生显著影响。在历史配置排序分析之外，按严格一致的超参配方与固定第 60 轮口径开展多种子受控配对实验，是最终确立单变量净增益的关键验证步骤。
+\end{enumerate}
+
+上述四维机理框架为 3.4 节的实证解读与后续受控消融提供了清晰的理论坐标。
+
+\section{实验设置与结果分析}\label{sec:3-4}
+
+\subsection{数据集、实验配置与评估协议}\label{sec:3-4-1}
+
+本章定量实验在主流多模态行人重识别基准 \textbf{RGBNT201}\cite{zheng2021pfnet} 上开展。该数据集包含同步采集的可见光（RGB）、近红外（NIR）与热红外（TIR）配对行人图像，覆盖昼夜强弱光照、强眩光与多视角遮挡等复杂监控场景。实验采用标准训练/测试划分（171 个训练身份、30 个测试身份），检索评测对每条查询样本经 $L_2$ 归一化后的 1536 维特征执行跨摄像头排序，自动排除与查询样本\textbf{同身份且同摄像头}的图库样本。性能评价采用首位命中率（Rank-1）与均值平均精度（mAP）为核心指标，辅以 Rank-5 与 Rank-10；跨组指标差值统一以\textbf{百分点（pp）}表述。
+
+为确保实验对比透明可追溯，本节按生效训练配置将 RGBNT201 上的实验记录清晰划分为三组口径呈现：
+
+\begin{itemize}
+\item \textbf{公开基准参考}：直接采用 MambaPro 原论文在 RGBNT201 上报告的公开指标（mAP 78.9\%、Rank-1 83.4\%）\cite{wang2025mambapro} 作为领域参照。
+\item \textbf{本地基线组（\texttt{Archive-Base-A}、\texttt{Archive-Base-B}）}：关闭多尺度与 MoE 增强开关，采用共享冻结 CLIP ViT-B/16 主干（启用协同提示与并行适配器）、输入尺寸 $256 \times 128$、随机种子 \texttt{1111}、批大小 \texttt{64}、每身份采样数 $K=4$、Adam 优化器、初始学习率 $3.5 \times 10^{-4}$、带 10 轮线性预热的余弦退火调度（终点 $10^{-3}\times\text{BASE\_LR}$）、权重衰减 $10^{-4}$、双向扫描 \texttt{MAMBA\_\allowbreak{}BI=1.0}，总计训练 60 轮并每 1 轮执行验证。
+\item \textbf{三尺度动态 MS-MoE 组（\texttt{Archive-MS3-A/\allowbreak{}B/\allowbreak{}C} 等）}：启用多尺度混合专家视觉增强分支，尺度集合 $\mathcal{S}=[4, 8, 16]$，配置 3 路两层专属专家（隐藏维 1024）与 2 层样本条件动态门控（温度 $\tau=0.7$、门控学习率因子 $0.01$、密集加权融合）；训练采用随机种子 \texttt{42}、批大小 \texttt{32}、每身份采样数 $K=8$、Adam 优化器、初始学习率 $5 \times 10^{-4}$、带 20 轮线性预热的余弦退火调度（终点 $10^{-3}\times\text{BASE\_LR}$）、权重衰减 $5 \times 10^{-4}$、\texttt{MAMBA\_\allowbreak{}BI=False}，辅助损失权重 $(\lambda_{\text{bal}}, \lambda_{\text{div}}, \lambda_{\text{spa}}) = (0.001, 0.001, 0.0001)$，总计训练 60 轮并每 5 轮执行验证。
+\end{itemize}
+
+本文同时报告训练期间验证 mAP 最佳轮和固定第 60 轮。每个单元格的 mAP 和 Rank-1 对应同一次运行、同一轮验证。
+
+\subsection{RGBNT201 性能评估与多尺度配置对比}\label{sec:3-4-2}
+
+表~\ref{tab:3-1} 分栏汇总了 RGBNT201 上公开基线、本地基线复现与三尺度动态 MS-MoE 代表性运行的定量评估结果。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201 公开基线、本地基线与三尺度 MS-MoE 性能评估结果表（单位：\%）}
+\label{tab:3-1}
+\begin{tabularx}{\textwidth}{Y{3.0cm} L C{1.1cm} C{2.2cm} C{2.2cm} Y{2.3cm}}
+\toprule
+\textbf{运行分组与实验编号} & \textbf{生效配置要点（种子 / 批量 / $K$ / LR / \texttt{MAMBA\_\allowbreak{}BI}）} & \textbf{峰值轮} & \textbf{峰值轮 mAP / Rank-1} & \textbf{第 60 轮 mAP / Rank-1} & \textbf{运行与资产说明} \\
+\midrule
+\textit{公开论文基准} · MambaPro\cite{wang2025mambapro} & 原论文公开协议 & — & 78.9 / 83.4 & — & 公开文献参考 \\
+本地基线 · \texttt{Archive-Base-A} & 1111 / 64 / 4 / $3.5\text{e-}4$ / \texttt{1.0}（每 1 轮验） & 60 & 75.2 / 80.1 & 75.2 / 80.1 & 本地基线复现记录 \\
+本地基线 · \texttt{Archive-Base-B} & 1111 / 64 / 4 / $3.5\text{e-}4$ / \texttt{1.0}（每 1 轮验） & 48 & 74.9 / 80.1 & 74.5 / 79.3 & 本地基线复现记录 \\
+三尺度动态 · \texttt{Archive-MS3-A} & 42 / 32 / 8 / $5\text{e-}4$ / \texttt{False}（每 5 轮验） & 40 & \textbf{80.8 / 85.3} & 80.0 / 84.6 & 同轮 Rank-5 91.6 / Rank-10 94.5 \\
+三尺度动态 · \texttt{Archive-MS3-B} & 42 / 32 / 8 / $5\text{e-}4$ / \texttt{False}（每 5 轮验） & 55 & \textbf{80.5 / 84.6} & \textbf{80.4 / 84.3} & 留存第 50 轮权重（79.5 / 82.2） \\
+三尺度动态 · \texttt{Archive-MS3-C} & 42 / 32 / 8 / $5\text{e-}4$ / \texttt{False}（每 5 轮验） & 60 & 79.4 / 81.9 & 79.4 / 81.9 & 留存第 60 轮同轮完整权重 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{本地基线与三尺度组的批大小、每身份采样数、学习率、预热、验证周期、随机种子及双向扫描配置有差异。公开数值取自 MambaPro 原论文。本表用于比较各归档配置达到的性能及固定轮表现。}
+\end{table}
+
+表~\ref{tab:3-1} 中，三尺度动态配置 A、B 分别在第 40 和第 55 轮达到 80.8\% mAP / 85.3\% Rank-1 和 80.5\% / 84.6\%；第 60 轮为 80.0\% / 84.6\% 和 80.4\% / 84.3\%。本地基线 A 在第 60 轮为 75.2\% / 80.1\%，基线 B 在第 48 轮为 74.9\% / 80.1\%。表注列出这些运行的配方差异。三尺度配置 C 留存第 60 轮权重（79.4\% / 81.9\%），可作为后续路由分析的固定检查点。
+
+为系统考察一维分组尺度组合、专家数量以及动态门控与固定融合之间的行为差异，表~\ref{tab:3-2} 汇总了 RGBNT201 上 9 组完整配置对比实验结果。
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201 不同一维分组尺度组合与融合策略对比实验表（单位：\%）}
+\label{tab:3-2}
+\begin{tabularx}{\textwidth}{L C{1.4cm} C{2.9cm} C{2.9cm}}
+\toprule
+\textbf{一维分组尺度集合 $\mathcal{S}$ / 专家数与融合方式} & \textbf{峰值轮} & \textbf{峰值轮 mAP / Rank-1} & \textbf{第 60 轮 mAP / Rank-1} \\
+\midrule
+\texttt{[4]} / 1 专家（单尺度） & 45 & 76.1 / 80.1 & 75.3 / 78.2 \\
+\texttt{[8]} / 1 专家（单尺度） & 50 & 75.3 / 77.5 & 75.1 / 78.0 \\
+\texttt{[4, 8]} / 2 专家（动态门控） & 45 & 76.8 / 80.1 & 76.1 / 78.1 \\
+\texttt{[4, 16]} / 2 专家（动态门控） & 45 & 77.8 / 81.6 & 77.3 / 81.2 \\
+\texttt{[8, 16]} / 2 专家（动态门控） & 60 & 73.6 / 74.8 & 73.6 / 74.8 \\
+\texttt{[4, 8, 16]} / 3 专家（固定近均匀 \texttt{[0.33, 0.33, 0.34]}，第 1 次） & 55 & 75.8 / 77.8 & 75.3 / 76.6 \\
+\texttt{[4, 8, 16]} / 3 专家（固定近均匀 \texttt{[0.33, 0.33, 0.34]}，第 2 次） & 50 & 71.5 / 74.6 & 70.6 / 72.6 \\
+\texttt{[4, 8, 16]} / 3 专家（动态门控，\texttt{Archive-MS3-A}） & 40 & \textbf{80.8 / 85.3} & 80.0 / 84.6 \\
+\texttt{[4, 8, 16]} / 3 专家（动态门控，\texttt{Archive-MS3-B}） & 55 & \textbf{80.5 / 84.6} & \textbf{80.4 / 84.3} \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{尺度数量、参数预算与融合方式随配置变化。两条固定融合记录采用近均匀权重。结果按原始验证日志汇报。}
+\end{table}
+
+表~\ref{tab:3-2} 给出了两条主要配置趋势。
+
+\begin{enumerate}
+\item \textbf{带尺度 4 的两组双尺度配置取得较高 mAP。} \texttt{[4,16]} 和 \texttt{[4,8]} 的峰值 mAP 分别为 77.8\% 和 76.8\%，\texttt{[8,16]} 为 73.6\%。其中 \texttt{[4,16]} 高出 4.2 个百分点，固定第 60 轮仍有 3.7 个百分点差异。
+\item \textbf{三尺度动态配置给出了本组最高的峰值和末轮指标。} 两次运行的末轮 mAP 为 80.0\% 和 80.4\%，近均匀固定权重运行分别为 75.3\% 和 70.6\%。两次固定融合的峰值也相差 4.3 个百分点。重复间波动和配置的参数预算需要与这组差值一并理解。
+
+\end{enumerate}
+
+
+
+\subsection{复跑稳定性、选轮特性与门控演化分析}\label{sec:3-4-3}
+
+本节基于两个配置批次的 12 次同种子 RGBNT201 运行，分析验证选轮的影响和归档门控权重。
+
+\textbf{同种子复跑稳定性与峰末轮回落分析。} 12 次完整运行归属两个配置各自一致的时间批次：第一批次含 3 次运行，峰值轮 mAP 均值为 \textbf{$80.40 \pm 0.26\%$}（范围 80.2\%--80.7\%），固定第 60 轮 mAP 均值为 \textbf{$79.70 \pm 0.30\%$}；第二批次含 9 次运行（涵盖表~\ref{tab:3-1} 中的 \texttt{Archive-MS3-A}、\texttt{Archive-MS3-B} 与 \texttt{Archive-MS3-C}），峰值轮 mAP 均值为 \textbf{$79.23 \pm 0.87\%$}（范围 78.3\%--80.8\%），固定第 60 轮 mAP 均值为 \textbf{$78.73 \pm 1.10\%$}。追踪第二批次 9 次运行的平均收敛曲线可见，验证 mAP 在第 5 轮为 56.04\%，第 10 轮因 20 轮预热爬坡阶段的学习率攀升出现短暂回落（49.02\%），第 25 轮迅速升至 74.93\%，进入余弦退火中段后在第 30 轮达到 78.17\% 平台，随后在第 30--60 轮区间保持高位平稳震荡（12 次运行的完整分轮验证记录详见附录 A）。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig3_2_replay_peak_vs_final.pdf}
+\caption{RGBNT201 12 次同种子（seed 42）历史运行峰值轮与固定第 60 轮 mAP 成对对比图}
+\label{fig:3-2}
+\hnuFigNote{展示两批次（第一批次 3 次、第二批次 9 次）共 12 次三尺度 MS-MoE 运行的训练期间峰值轮 mAP 与固定第 60 轮 mAP，连线长度直观呈现峰末轮回落幅度。12 次运行中有 11 次末轮低于各自峰值轮，最大回落为 2.0 pp（第 30 轮 78.7\% 回落至第 60 轮 76.7\%）。}
+\end{figure}
+
+图~\ref{fig:3-2} 显示，12 次运行中有 11 次第 60 轮的验证 mAP 低于本次运行峰值，最大差值为 2.0 个百分点。第二批 9 次运行的峰值介于 78.3\% 和 80.8\%。选轮和同种子复跑均会影响所报告的表现，因此本文保留各自峰值与共同的第 60 轮结果。
+
+\textbf{门控权重向首尺度集中。} 在归档验证记录中，配置 A 的首尺度权重从第 5 轮的 0.35 上升到第 40 轮的 0.92，配置 B 从第 5 轮的 0.36 上升到第 55 轮的 0.95。记录来自验证末尾小批次的缓存，对应前向末端的 TIR 模态。该现象与尺度 4 的配置表现可结合讨论。
+
+首尺度权重的集中有两种可区分的解释。
+
+\begin{enumerate}
+\item 若门控仍在针对不同输入调整尺度，固定权重替换可能改变部分样本的排序。验证这一点需要在同一检查点上按模态记录权重和排序变化。
+\item 若权重在不同样本间趋于一致，当前门控也可能近似为偏重首尺度的固定组合。考虑专家向量的方向、幅值和后续归一化，小权重分支的影响应按实际输出衡量。
+
+\end{enumerate}
+
+
+附录 B 保留 t-SNE~\cite{vandermaaten2008tsne} 和单样本 EigenCAM~\cite{muhammad2020eigencam} 两类定性材料。前者展示身份簇的分布，后者用于观察同一样本的三谱响应。
+
+\section{本章小结}\label{sec:3-5}
+
+本章给出了多尺度视觉增强的结构、可解析性质与 RGBNT201 归档结果。
+
+\begin{enumerate}
+\item \textbf{结构}。MS-MoE 用一维多尺度卷积、尺度专家和密集门控形成残差，更新各模态 CLS。AAM 继续使用原始 patch 序列完成状态空间扫描。
+\item \textbf{性质}。固定输入下，卷积加均值的分组摘要可写为偏移均值的仿射组合；当序列长度可被 16 整除时，尺度 4、8 的摘要由较细分的 16 相位统计量构成。
+\item \textbf{实验观察}。两次三尺度动态运行在 RGBNT201 达到 80.8\% 和 80.5\% 的峰值验证 mAP，固定第 60 轮为 80.0\% 和 80.4\%。12 次同种子记录量化了峰末轮差异，验证日志保留了首尺度权重变化供后续分析。
+\end{enumerate}
+
+在纯视觉表征层面引入多尺度混合专家增强后，模型能够更充分地聚合单模态局部与全局视觉线索；然而，在极端低照度色彩失真、热红外纹理缺失或跨视角外观高度近似等复杂监控场景下，仅靠视觉特征压缩仍易遗漏高层细粒度属性。下一章将进一步引入大视觉语言模型与 CLIP 文本先验，深入研究基于语义引导的跨模态融合方法。
+
