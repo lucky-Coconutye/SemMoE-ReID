@@ -1,0 +1,176 @@
+%!TEX encoding = UTF-8 Unicode
+% 第 2 章修订稿，基于 V2.1 送审稿（162db46）和已定目录。
+
+\chapter{相关研究与技术基础}\label{ch:2}
+
+本章给出后续方法与实验共用的术语、数据划分和评价方式。首先明确多模态样本如何参与排序，以及各数据集采用的候选过滤规则。随后说明 MambaPro 中局部图块和全局标记的计算路径。最后，从视觉特征的组织尺度、文本的接入位置和排序结果的呈现方式三个方面梳理与本文工作相关的方法。
+
+\section{任务定义、数据集与评估协议}\label{sec:2-1}
+
+\subsection{多模态目标重识别任务与数据集}\label{sec:2-1-1}
+
+设同一观测的可见光、近红外和热红外图像分别为 $I^{(R)}$、$I^{(N)}$ 和 $I^{(T)}$，配对样本记为 $I=(I^{(R)},I^{(N)},I^{(T)})$。令 $m\in\{R,N,T\}$ 表示成像模态。训练样本具有身份标签 $y$，评估记录还包含用于过滤候选的摄像头编号 $c$ 或场景编号 $s$。查询集与图库集分别记为 $\mathcal{Q}$ 和 $\mathcal{G}$。给定 $q\in\mathcal Q$，模型对符合评估条件的图库候选计算匹配距离并生成排序列表，同一身份的候选为正样本。输入的三路图像属于同一条观测记录，跨摄像头或跨场景的身份匹配发生在查询与图库观测之间。
+
+可见光与红外互检通常以一种成像模态查询另一种模态，典型方法利用跨光谱不敏感特征缓解表征差异\cite{wu2022crossmodal}。任意模态组合检索进一步允许查询和图库拥有不同的模态子集，例如 MDReID 以共享特征和模态特有特征处理输入模态组合的变化\cite{feng2025mdreid}。本文采用配对多光谱图像检索设定，在配对观测内部利用多路视觉输入。第~\ref{ch:4}~章讨论由图像生成的文本描述如何辅助表征构建，查询仍由图像观测给定。
+
+表~\ref{tab:2-1}列出了三个数据集的对象、划分规模和训练期间验证采用的过滤条件。RGBNT201 用于第~\ref{ch:3}~章的视觉增强实验和第~\ref{ch:5}~章的系统验证。第~\ref{ch:4}~章在 RGBNT201 和两个车辆数据集上讨论语义配置。其中，MSVR310 的采集记录涉及不同场景和时间，验证时使用场景编号处理同身份候选。
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\caption{数据集划分和训练期间验证的候选过滤规则}
+\label{tab:2-1}
+\begin{tabularx}{\textwidth}{L C{1.2cm} C{1.8cm} C{1.1cm} C{1.1cm} L}
+\toprule
+\textbf{数据集} & \textbf{对象} & \textbf{训练} & \textbf{查询} & \textbf{图库} & \textbf{排除条件} \\
+\midrule
+RGBNT201\cite{zheng2021pfnet} & 行人 & 3\,951 & 836 & 836 & 同身份且同摄像头 \\
+RGBNT100\cite{li2020rgbnt100} & 车辆 & 8\,675 & 1\,715 & 8\,575 & 同身份且同摄像头 \\
+MSVR310\cite{zheng2023msvr310} & 车辆 & 1\,032 & 591 & 1\,055 & 同身份且同场景 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{数量以配对图像组为单位。RGBNT201 对应项目中的 171 个训练身份与 30 个测试身份，查询与图库取自同一测试分区。RGBNT100 和 MSVR310 的查询按各自划分选取。MSVR310 的查询目录为 \texttt{query3}。}
+\end{table}
+
+RGBNT201 的原始数据还提供单列验证身份的划分，本文采用 171 个训练身份的划分。比较不同工作公布的指标时，应核对查询范围、候选过滤方式与检查点选择。表~\ref{tab:2-1}记录数据集的配对图像范围，具体运行的输入与模型设置见第~\ref{ch:3}、\ref{ch:4}~章。
+
+数据划分的索引层与模型实际接收的输入层分别影响结果解释。前者由查询、图库和身份标注组成，决定哪些候选进入评估。后者由加载器解析的文件位置、模态标识及模型配置决定。即使不同运行使用同一个公开数据集名称，实际读取的输入或过滤规则也可能变化。前者改变有效正样本的集合，后者改变待比较的表征。第~\ref{sec:4-3-1}~节结合 RGBNT100 历史配置讨论该区别，第~\ref{sec:4-4-3}~节给出 MSVR310 图件过滤与训练验证的对应关系。
+
+\subsection{排序、候选过滤与评价指标}\label{sec:2-1-evaluation}
+
+令 $f_q$ 和 $f_g$ 分别表示查询与图库样本的检索向量。本文所列的验证配置采用 $L_2$ 归一化并按平方欧氏距离升序排序。在归一化条件下，距离也可写成向量内积的函数：
+\begin{equation}\label{eq:2-1}
+d(q,g)=\lVert f_q-f_g\rVert_2^2
+      =2-2\langle f_q,f_g\rangle,\qquad
+\lVert f_q\rVert_2=\lVert f_g\rVert_2=1.
+\end{equation}
+因此，使用归一化向量时，按平方欧氏距离升序与按余弦相似度降序给出等价的排序依据。
+
+按距离获得初始次序后，评估器删除与查询满足表~\ref{tab:2-1}排除条件的候选。写成集合形式，RGBNT201 和 RGBNT100 采用
+$\mathcal G_{\mathrm{valid}}(q)=\{g\in\mathcal G:\neg(y_q=y_g\land c_q=c_g)\}$，
+MSVR310 则用场景编号 $s$ 代替摄像头编号 $c$。因此，评估中的命中位置由有效图库的排序确定。已有 MSVR310 案例图由按摄像头过滤的脚本生成，其前若干名候选对应图件生成时的排序条件。第~\ref{ch:4}~章分别标明定量验证和案例图对应的条件。
+
+设过滤后共有 $M_q$ 个候选，第 $r$ 位为 $g_{q,r}$。以 $a_{q,r}=\mathbb I(y_{g_{q,r}}=y_q)$ 表示命中，以 $R_q=\sum_{r=1}^{M_q}a_{q,r}$ 表示有效正样本数。仅在 $R_q>0$ 时计算该查询的平均精度（Average Precision，AP）。AP 对每个命中位次的累计精度取均值：
+\begin{equation}\label{eq:2-2}
+\mathrm{AP}(q)=\frac{1}{R_q}
+ \sum_{r=1}^{M_q}a_{q,r}\,\frac{\sum_{j=1}^{r}a_{q,j}}{r}.
+\end{equation}
+对有效查询集合 $\mathcal Q^+=\{q\in\mathcal Q:R_q>0\}$，均值平均精度（mAP）和累积匹配特性（CMC）在第 $k$ 位的命中率分别为\cite{ye2022survey}
+\begin{equation}\label{eq:2-3}
+\begin{aligned}
+\mathrm{mAP}&=\frac{1}{|\mathcal Q^+|}\sum_{q\in\mathcal Q^+}\mathrm{AP}(q),\\
+\mathrm{Rank}\text{-}k&=\frac{1}{|\mathcal Q^+|}\sum_{q\in\mathcal Q^+}
+   \mathbb I\!\left(\sum_{r=1}^{\min(k,M_q)}a_{q,r}>0\right).
+\end{aligned}
+\end{equation}
+Rank-1 衡量首位候选命中的查询比例，mAP 同时反映多个同身份候选在列表中的位置。例如，当两个模型都能将一个正确候选排到首位时，Rank-1 对该查询的贡献相同。若其中一个模型还将其余正确候选排得更靠前，两者的 AP 可以不同。本文以百分数报告指标，以百分点报告配置之间的差值，并在第~\ref{ch:3}~章同时报告训练期间的最佳验证轮与统一末轮结果。
+
+在跨场景划分中，以场景编号过滤使得同一场景内由其他摄像头采集的同身份图像也被排除。其影响既可能表现为候选位置的变化，也可能表现为有效正样本数和有效查询数的变化。因此，案例图即使与定量表使用同一模型和距离函数，只要过滤字段不同，前若干位命中数量便可能不同。对案例的解释应回到其生成时的排序规则。对于实际实验日志，还需明确每个 Rank-1 是否与所报告的最佳 mAP 来自同一轮，而不能将两项指标各自达到的最大值拼在一起。
+
+\section{MambaPro 基础模型}\label{sec:2-mambapro}
+
+\subsection{共享视觉编码与模态适配}\label{sec:2-1-2}
+
+本文以 MambaPro 作为多模态视觉基线。MambaPro 使用 CLIP 预训练的视觉变换器对各路图像进行共享参数编码，通过并行前馈适配器（Parallel Feed-Forward Adapter，PFA）和协同残差提示（Synergistic Residual Prompt，SRP）适配目标重识别任务，再以 Mamba 聚合（Mamba Aggregation，MA）建模多模态局部特征\cite{radford2021clip,wang2025mambapro}。图~\ref{fig:2-1}概括了编码器和聚合模块之间的特征流。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_idea_style/fig2_1_mambapro_idea.pdf}
+\caption{MambaPro 视觉编码与双路径聚合}
+\label{fig:2-1}
+\hnuFigNote{各路图像使用共享的视觉编码器。局部图块进入 MA，全局 CLS 标记直接传至读出端，两路特征在 AAM 内结合。根据 MambaPro 原论文及本文基线实现整理\cite{wang2025mambapro}。}
+\end{figure}
+
+以第~\ref{ch:3}~章使用的 RGBNT201 配置为例，ViT-B/16 将 $256\times128$ 的输入按 $16\times16$ 图块划分为 $16\times8$ 个空间位置。编码序列保留一个全局分类标记（CLS 标记），还包含 $N=128$ 个局部图块。ViT 的位置编码使各图块带有空间位置信息，并允许编码器通过自注意力在图块间交换上下文\cite{dosovitskiy2021vit}。因此，编码器输出中的一个局部图块向量对应一个空间位置，同时已经包含由自注意力引入的上下文。
+
+MambaPro 冻结预训练视觉编码器的主体权重，并通过额外参数对各模态特征进行适配。PFA 在原前馈网络旁加入并行适配路径，利用瓶颈变换补充任务相关特征。SRP 将多路视觉提示组织到编码过程，传递模态相关信息并维持输出主序列的形状。启用相机侧信息嵌入时，项目实现还依据相机标签选取可学习向量，将其用于视觉编码\cite{he2021transreid,wang2025mambapro}。经输出投影之后，第~\ref{ch:3}~章的 CLIP 分支对每路输入给出 $X^{(m)}\in\mathbb R^{(N+1)\times D}$，其中 $D=512$。
+
+\subsection{局部序列聚合与全局标记}\label{sec:2-mambapro-readout}
+
+聚合模块 AAM 的输入是各模态的编码序列。进入聚合模块后，先将序列拆分为全局 CLS 标记 $c^{(m)}$ 和局部图块序列 $\mathbf x^{(m)}$：
+\begin{equation}\label{eq:2-4}
+c^{(m)}=X^{(m)}_{0}\in\mathbb R^D,\qquad
+\mathbf x^{(m)}=X^{(m)}_{1:N}\in\mathbb R^{N\times D},\quad m\in\{R,N,T\}.
+\end{equation}
+这里按零起点记号将第 0 项记为全局标记，后续 $N$ 项按原空间网格顺序排列。局部路径通过选择性状态空间建模实现序列交互\cite{gu2024mamba,liu2024vmamba}。本文所用 AAM 堆叠两层局部聚合块，每层先处理各模态内部的图块，再将三路特征接入模态间扫描。在已有实现中，局部卷积依赖输入序列与空间网格的对应关系，模态间扫描沿序列维拼接三路图块，并将输出按模态拆分回原图块数。设聚合后的局部序列为 $\hat{\mathbf x}^{(m)}$，则
+\begin{equation}\label{eq:2-5}
+\left(\hat{\mathbf x}^{(R)},\hat{\mathbf x}^{(N)},\hat{\mathbf x}^{(T)}\right)
+  =\mathrm{MA}\!\left(\mathbf x^{(R)},\mathbf x^{(N)},\mathbf x^{(T)}\right).
+\end{equation}
+
+全局标记直接保留至模块读出。聚合完成后，对每一路输出的图块向量取均值 $\bar{\hat{x}}^{(m)}=\frac{1}{N}\sum_{i=1}^{N}\hat{x}^{(m)}_i$，再与同模态的全局标记拼接。令 $\|$ 表示特征维拼接，$\mathrm{LinearRed}_m$ 表示该模态的线性投影，最终读出为
+\begin{equation}\label{eq:2-6}
+\begin{aligned}
+f^{(m)}&=\mathrm{LinearRed}_m\!\left(\mathrm{LayerNorm}
+         \big([c^{(m)}\| \bar{\hat{x}}^{(m)}]\big)\right),\\
+F_{\mathrm{AAM}}&=[f^{(R)}\|f^{(N)}\|f^{(T)}]\in\mathbb R^{3D}.
+\end{aligned}
+\end{equation}
+三路输入均参与时，$F_{\mathrm{AAM}}$ 的维度为 $1536$。在启用原始全局拼接和 AAM 融合两条训练分支的设置下，已有实现分别计算身份分类和度量学习所需的输出。身份分类提供类别监督，批内难样本三元组损失约束不同观测间的特征距离\cite{luo2019bag,hermans2017triplet}。
+
+上述两条路径给出了第~\ref{ch:3}~章的改动位置。图块仍按原有顺序进入式~\eqref{eq:2-5}的聚合过程，另一条分支将同模态的图块摘要用于更新式~\eqref{eq:2-6}中的全局标记。第~\ref{ch:4}~章则以整个聚合模块为界，区分文本作用于待聚合特征与聚合后的联合表示这两种情形。
+
+\section{多尺度特征和混合专家}\label{sec:2-2}
+
+\subsection{多尺度表征与图块组织}\label{sec:2-2-1}
+
+重识别中的尺度可以指二维感受野、图块分组长度，也可以指特征的空间频段。不同尺度机制改变的是信息汇总的对象和范围。OSNet 在单模态行人图像上构建多个感受野不同的二维卷积分支，以输入相关的门控汇总各分支特征\cite{zhou2019osnet}。在配对多光谱设定下，PFNet 通过渐进融合结合模态信息\cite{zheng2021pfnet}，LRMM 将多尺度的跨模态交互与低秩融合结合，用模态相关的低秩因子完成特征合成\cite{wu2025lrmm}。这些方法为理解尺度和融合的关系提供了参照。具体到本文，分组发生在视觉编码器已经输出的序列上，它决定每路摘要以何种索引间隔汇总局部信息。
+
+基于图块序列的方法还需要确定哪些图块保留、在哪一层交换信息。TOP-ReID 通过模态间的令牌置换增强交互，并为模态缺失设计互补重建\cite{wang2024top}。EDITOR 将空间响应与频率信息用于目标相关令牌的筛选\cite{zhang2024editor}。WTSF-ReID 使用深度线索指导窗口级令牌选择与融合\cite{yu2025wtsf}，TRIM-ReID 从序列中裁减冗余图块并建模跨模态交互\cite{xia2026trim}。FUSE 的低、中、高频子空间划分则面向特征图的空间频率\cite{qi2026fuse}。这些方案分别改变局部信息的保留范围、交互对象或频段表示。
+
+第~\ref{ch:3}~章采用一维等长分组。尺度 $s$ 计量沿展平序列连续进入一组的图块数，卷积核宽与步长均为 $s$，相邻完整分组没有重叠。其二维覆盖范围由图块网格宽度和展平顺序共同决定。对 RGBNT201 的 $16\times8$ 网格，长度 $8$ 的一组恰好覆盖一行，长度 $16$ 覆盖相邻两行。分组卷积后对组输出取平均，所得摘要再用于更新全局标记。局部扫描继续使用原编码图块，因而本章表~\ref{tab:2-2}将本文方法列在全局标记增强这一类接入位置。
+
+\subsection{专家融合与门控}\label{sec:2-2-2}
+
+混合专家（Mixture-of-Experts，MoE）通过多个参数分支对输入进行变换，再由门控决定各分支参与输出的方式\cite{shazeer2017moe}。可从两个维度理解专家设计。第一是分工依据，例如模态组合、图块或尺度。第二是执行方式，即先选择少数专家再计算，或者计算各专家后对输出加权。Switch Transformer 展示了按令牌选择单个专家的稀疏执行方式\cite{fedus2022switch}。在多模态重识别中，MFRNet 采用稀疏专家机制处理特征，DeMo 则将分层解耦后的模态组合特征交给注意力专家分别变换\cite{feng2025mfrnet,wang2025demo}。
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.17}
+\caption{代表性视觉表征方法的输入组织与融合位置}
+\label{tab:2-2}
+\begin{tabularx}{\textwidth}{Y{2.6cm} L L}
+\toprule
+\textbf{方法} & \textbf{处理对象} & \textbf{作用位置或计算方式} \\
+\midrule
+OSNet\cite{zhou2019osnet} & 单模态二维特征图 & 不同感受野的卷积分支经输入条件门控融合 \\
+LRMM\cite{wu2025lrmm} & 多尺度的多模态视觉特征 & 跨模态交互后以低秩因子实现融合 \\
+EDITOR\cite{zhang2024editor} & 各模态的局部令牌 & 结合空间、频率响应选择图块后聚合 \\
+DeMo\cite{wang2025demo} & 分层解耦的多模态组合特征 & 以注意力加权各组合特征对应的专家输出 \\
+MFRNet\cite{feng2025mfrnet} & 局部令牌特征 & 以稀疏路由选择专家处理令牌 \\
+MambaPro\cite{wang2025mambapro} & 局部图块与全局标记 & 局部图块交互后与全局标记拼接投影 \\
+本文第~\ref{ch:3}~章 & 各模态的一维尺度摘要 & 尺度专家密集加权后更新 CLS，原图块继续进入 MA \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+第~\ref{ch:3}~章采用尺度与专家一一对应的设计。每个专家接收一个尺度的摘要，门控依据当前样本计算尺度权重。本文所报告的三尺度动态主配置计算各尺度专家，再对其输出加权。理解这一点有助于正确解释门权重。一项权重较大反映该次前向的融合系数分配，某个专家在不同身份、模态或成像条件下是否具有稳定的分工，需要结合更完整的逐样本记录分析。尺度组合、专家容量和门控方式也分别对应不同的实验变量，第~\ref{ch:3}~章据此组织已有配置对照。
+
+\section{图文预训练与语义引导}\label{sec:2-3}
+
+\subsection{文本描述与特征编码}\label{sec:2-3-1}
+
+CLIP 通过图文对比学习联合训练图像编码器和文本编码器，使视觉内容和语言描述能够在共同的嵌入空间中比较\cite{radford2021clip}。在重识别任务中，文本有不同的生成来源。CLIP-ReID 为训练身份学习连续提示，并利用文本侧表示辅助视觉学习\cite{li2023clipreid}。ICPL-ReID 利用多光谱图像特征构成身份条件，约束训练中的可学习提示\cite{li2026icpl}。这类方法通过提示向量表达身份相关信息。显式描述路线则把图像内容先转成自然语言，描述可按样本记录服饰、携带物或车辆外形等属性，再由文本编码器映射为向量。IDEA 和 NEXT 都采用了显式描述路线，并分别设计文本与视觉特征的交互方式\cite{wang2025idea,li2026next}。
+
+视觉语言模型可将图像内容转为文本，图文编码器则将已有描述转为数值特征。以 Qwen2-VL、BLIP-2 和 LLaVA 为例，视觉内容可经过视觉编码与语言建模生成文本\cite{wang2024qwen2vl,li2023blip2,liu2023llava}。本文的流程将图像描述生成和文本编码放在离线阶段。各模态分别组织自己的描述和特征，模型运行时依据样本键及模态读取缓存。该安排使在线模型调用只需接收向量，也使描述文件、编码特征和检索样本之间的对应关系可以单独核对。
+
+\subsection{语义接入位置与配置差异}\label{sec:2-3-2}
+
+语义引导可按参与阶段和作用位置比较。训练期的身份提示可作为监督，检索期使用的文本则直接参与表征计算。IDEA 将描述映射为与图像令牌共同处理的表示\cite{wang2025idea}。NEXT 用文本调制多粒度专家\cite{li2026next}，DSGM 将文本引导与全局、局部特征建模结合\cite{zhou2026dsgm}。这些设计分别作用于令牌输入、专家分支或全局与局部特征的交互过程。
+
+本文以 MambaPro 的聚合模块为界。聚合前的设计面向各模态输入，聚合后的设计面向联合视觉表示。第~\ref{ch:4}~章在此基础上说明两处语义接入的设计，以及对应历史运行的权重与配置。
+
+若文本只由当前图像生成，其身份信息仍来源于该观测，但可以补充压缩后的视觉表示中未被保留的属性\cite{cover2006elements}。描述是否符合可见内容、能否区分身份，是两项不同的条件。车辆重识别中已有研究分别考察跨模态描述的一致性和异身份描述重叠\cite{ding2026ctrl,peng2026dgvr}。结合本文的配置分析，需同时说明所用文本权重、接入位置与视觉分支设置。
+
+\section{检索结果分析与离线展示基础}\label{sec:2-4}
+
+\textbf{排序结果的样本级分析。} Top-$K$ 图件并列展示一个查询和前 $K$ 位候选，每个候选以多光谱图像组呈现。它可以帮助观察哪些名次命中、不同成像方式下保留了哪些线索。其解读范围取决于案例选择和生成图件时采用的过滤规则\cite{hohman2019visual,liu2020visdl}。t-SNE 投影与 EigenCAM 激活图可分别用于观察低维特征分布和空间响应\cite{vandermaaten2008tsne,muhammad2020eigencam}。
+
+\textbf{图件的离线生成与访问。} 离线阶段完成样本编码、候选排序及图件渲染，界面根据用户的选择读取相应归档。第~\ref{ch:5}~章中，样本用完整文件名区分不同观测，排序图件按身份、Top-$K$ 档位和模型角色索引。当同一身份包含多帧样本时，这两种索引分别描述图像来源与归档结果的关联范围。
+
+\section{本章小结}\label{sec:2-5}
+
+本章明确了配对多光谱检索的输入、三库的数据划分及候选过滤规范，给出了 mAP 和 Rank-$k$ 的计算方式。随后沿 MambaPro 的数据流说明共享编码、局部聚合与全局标记的关系，并从图块组织、专家分工和语义接入位置对照代表性方法。以这些定义为基础，第~\ref{ch:3}~章将说明如何用一维多尺度图块摘要增强全局标记，并结合 RGBNT201 的运行结果分析该结构。

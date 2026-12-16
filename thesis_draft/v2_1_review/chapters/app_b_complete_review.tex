@@ -1,0 +1,38 @@
+%!TEX encoding = UTF-8 Unicode
+\chapter{检索案例与视觉特征可视化}\label{app:b}
+
+本附录补充第~\ref{sec:3-4-3}~节的特征可视化材料和第~\ref{sec:4-4-3}~节的检索案例。各图保留其生成口径，便于与正文分析对照。
+
+\section{MSVR310 的 Top-10 排序案例}\label{sec:app-b-1}
+
+图~\ref{fig:B-1} 展示归档图集中的 MSVR310 查询 \texttt{000002}。该图集关联双尺度视觉 MoE 与文本系数 0.005 的联合配置。三行依次是可见光、近红外和热红外观测，前 10 位中有 3 个同身份候选。
+
+表~\ref{tab:4-2} 的训练验证排除同身份且同场景的候选，本图生成时排除同身份且同摄像头的候选。图集脚本优先选取前十位含至少一个正例的查询。该案例用于查看所选查询的命中与错排。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures_idea_style/appB_1_msvr310_idea.pdf}
+\caption{MSVR310 查询 \texttt{000002} 的归档 Top-10 排序}
+\label{fig:B-1}
+\hnuFigNote{蓝框为查询，绿框为同身份候选，红框为异身份候选。各行依次为 RGB、NIR 和 TIR。}
+\end{figure}
+
+\section{RGBNT201 特征投影与局部响应}\label{sec:app-b-2}
+
+图~\ref{fig:B-2} 展示归档中的 t-SNE 特征投影。可以观察同一身份在投影中的局部聚集，以及同一颜色出现多个局部簇的情形。图~\ref{fig:B-3} 给出一个样本在三种成像模态下的 EigenCAM 响应，便于对照原图与响应位置。两图用于观察已归档特征和单样本响应，对应的检查点与绘图参数仍待随历史运行核对。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures_idea_style/appB_2_tsne_idea.pdf}
+\caption{RGBNT201 测试身份的归档 t-SNE 特征投影}
+\label{fig:B-2}
+\hnuFigNote{不同颜色区分行人身份，子图（a）展示全局特征分布，子图（b）–（d）分别对应（a）中虚线框 A、B、C 的原始局部放大视图。}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_idea_style/appB_3_eigencam_idea.pdf}
+\caption{RGBNT201 样本 \texttt{000299} 的 EigenCAM 响应}
+\label{fig:B-3}
+\hnuFigNote{三组依次为 RGB、NIR 和 TIR 模态，每组左侧为原始输入图像，右侧为对应的 EigenCAM 特征响应图。}
+\end{figure}

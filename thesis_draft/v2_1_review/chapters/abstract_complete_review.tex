@@ -1,0 +1,22 @@
+%!TEX encoding = UTF-8 Unicode
+\begin{abstract}
+多模态目标重识别利用可见光、近红外与热红外图像，在不同摄像头或场景中检索同一行人或车辆。低照度、视角变化及目标外观相似会削弱单一模态中的身份线索。本文以 MambaPro 为基础，研究局部线索如何补充全局视觉表示、图像派生的描述如何参与融合，并实现用于复查离线排序结果的可视化系统。实验覆盖行人与车辆数据集，各自依据相应的查询及图库协议进行评价。
+
+本文提出多尺度混合专家视觉特征增强方法。该方法对一维图块序列按不同长度分组，利用尺度专家和样本条件门控更新各模态的全局分类标记，原图块继续参与跨模态聚合。在固定的编码序列上，分组摘要可写成组内偏移均值的仿射组合。RGBNT201 的两次代表性运行达到 80.8\% 和 80.5\% 的最佳验证 mAP，对应 Rank-1 为 85.3\% 和 84.6\%。两次运行第 60 轮的 mAP 为 80.0\% 和 80.4\%。12 次同种子运行中有 11 次的末轮 mAP 低于各自峰值，最大差为 2.0 个百分点。固定轮次结果与各自峰值共同刻画了验证选轮带来的差异。
+
+本文构建按模态组织的离线文本特征缓存，设计聚合后的训练侧融合与聚合前的检索侧引导。RGBNT201、RGBNT100 和 MSVR310 所选配置的最佳验证 mAP 分别为 80.69\%、86.32\% 和 45.54\%，同轮 Rank-1 分别为 84.2\%、96.6\% 和 62.6\%。在 MSVR310 同批次第 30 轮，两组仅文本配置较基线低 2.7 和 4.8 个 mAP 百分点，视觉与文本联合配置高 4.5 个百分点。这些观测用于比较具体训练配置。两类增强的独立作用仍需在匹配条件下验证。
+
+本文实现离线检索结果复查系统，支持多模态样本浏览、候选数和模型角色切换，以及从缺件状态返回可用档位。单机回环验收使用包含 836 组同名多模态样本的归档，代表性身份的四个图件响应均与对应文件的 SHA-256 摘要一致。系统以样本帧展示多模态输入，并按身份关联排序图件，使汇总指标所反映的配置差异可进一步回到个例中复查。
+\keywords{多模态目标重识别；多尺度特征增强；混合专家；语义引导跨模态融合；检索可视化系统}
+\end{abstract}
+
+\begin{enabstract}
+Multimodal object re-identification retrieves the same person or vehicle across cameras or scenes using visible, near-infrared, and thermal infrared images. Low illumination, viewpoint changes, and similar appearances weaken single-modality identity cues. Building on MambaPro, this thesis studies visual feature enhancement and fusion with image-derived descriptions. It also develops an offline retrieval review system and evaluates person and vehicle datasets under their respective query and gallery protocols.
+
+The Multi-Scale Mixture-of-Experts module groups the one-dimensional patch sequence at multiple lengths. Scale-specific experts and sample-dependent gating update each modality's global classification token. The original patches proceed to cross-modal aggregation. For fixed encoded features, each grouping summary is an affine combination of within-group offset means. Two RGBNT201 runs reached peak validation mAP scores of 80.8\% and 80.5\%, with Rank-1 scores of 85.3\% and 84.6\%. At epoch 60, their mAP scores were 80.0\% and 80.4\%. In 11 of 12 same-seed runs, final mAP was below the run's peak by up to 2.0 percentage points.
+
+The semantic method uses an offline cache of modality-specific text features, with post-aggregation fusion for training and pre-aggregation guidance for retrieval. The selected RGBNT201, RGBNT100, and MSVR310 configurations reached peak validation mAP scores of 80.69\%, 86.32\%, and 45.54\%, with Rank-1 scores of 84.2\%, 96.6\%, and 62.6\%. At epoch 30 in one MSVR310 batch, two text-only configurations scored 2.7 and 4.8 mAP percentage points below the baseline, while joint visual and text enhancement scored 4.5 points above it. Isolating their effects requires matched experimental conditions.
+
+The review system displays multimodal input by frame and reads archived rankings by identity. It supports switching ranking depths and model roles and recovering from missing files. Local tests used an archive of 836 multimodal groups matched by filename. All four responses checked for one representative identity matched their source files by SHA-256. The system supports case-level review alongside aggregate metrics.
+\enkeywords{Multimodal Object Re-Identification; Multi-Scale Feature Enhancement; Mixture of Experts; Semantic-Guided Cross-Modal Fusion; Retrieval Visualization System}
+\end{enabstract}

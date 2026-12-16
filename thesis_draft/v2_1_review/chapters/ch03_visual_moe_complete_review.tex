@@ -1,0 +1,262 @@
+%!TEX encoding = UTF-8 Unicode
+\chapter{多尺度混合专家视觉特征增强方法}\label{ch:3}
+
+第~\ref{ch:2}~章给出了 MambaPro 的视觉编码与聚合过程。其局部路径利用多模态图块进行序列交互，全局路径提供每种模态的 CLS 标记。本章在两条路径汇合前加入多尺度混合专家模块（MS-MoE），从每路图块序列提取不同分组长度下的摘要，将专家融合结果以残差形式加到该路 CLS 标记上。以下依次说明模块接入、分组摘要的数学性质，以及 RGBNT201 上的配置表现和同种子复跑结果。
+
+\section{研究动机与总体架构}\label{sec:3-1}
+
+\subsection{从局部图块到全局标记}\label{sec:3-1-1}
+
+可见光、近红外和热红外图像中可辨认的外观线索随成像条件变化，同一目标的纹理、边缘和轮廓在三种图像中的清晰程度也会不同\cite{zheng2021pfnet,wang2024top}。例如图~\ref{fig:4-2}（a）的 RGBNT201 查询中，衣着细节与身体轮廓在不同模态下各有保留。基线 MambaPro 以共享视觉编码器生成各模态的 CLS 标记和局部图块序列，随后通过 AAM 将跨模态扫描后的图块均值与 CLS 标记结合\cite{wang2025mambapro}。本章的设计问题是，如何利用同一模态的编码图块为 CLS 标记增加显式的分组统计，使这些统计也能参与最终的身份表征。
+
+同类方法已经从多个层面利用视觉尺度和图块信息。OSNet 在二维特征图上对不同感受野的分支加权\cite{zhou2019osnet}，LRMM 通过多尺度跨模态交互与低秩融合合成视觉表征\cite{wu2025lrmm}。SFTINet 使用跨模态令牌交互与二维 Haar 小波分支处理图块特征\cite{qi2026sftinet}。本文将分组计算放在共享编码器输出端，在每一模态内形成多个固定维度的摘要，在 AAM 汇合处由增强后的 CLS 携带这些信息。局部图块沿基线序列传入扫描，因此联合表征同时包含扫描后的局部信息和经多尺度更新的全局信息。
+
+\subsection{在 MambaPro 中的接入位置}\label{sec:3-1-2}
+
+对于配对输入 $(I^{(R)},I^{(N)},I^{(T)})$，以 $m\in\{R,N,T\}$ 标记三个成像模态。RGBNT201 配置使用输入尺寸 $256\times128$ 的 CLIP ViT-B/16\cite{radford2021clip,dosovitskiy2021vit}，得到 $16\times8$ 的图块网格。共享视觉编码器输出 $X^{(m)}=[c^{(m)};\mathbf{x}^{(m)}]\in\mathbb R^{(N+1)\times D}$，其中 $N=128$，$D=512$。$c^{(m)}$ 是 CLS 标记，$\mathbf{x}^{(m)}$ 是按行优先排列的局部图块。参数在三路输入之间共享，序列和残差分别按模态计算。
+
+图~\ref{fig:3-1} 给出了接入位置。每路图块序列同时供 MS-MoE 计算尺度摘要，并进入 AAM 的局部扫描。增强后的 CLS 沿全局路径进入 AAM 输出端，与同一模态扫描后的图块均值拼接并投影。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures_idea_style/fig3_1_ms_moe_idea.pdf}
+\caption{MS-MoE 的接入位置与一维分组}
+\label{fig:3-1}
+\hnuFigNote{（a）各模态图块同时进入局部扫描和尺度摘要支路，专家融合结果更新该模态的 CLS 标记。（b）以连续 16 个图块示意三个尺度的分组方式，各尺度的卷积核宽与步长均等于该尺度的分组长度。}
+\end{figure}
+
+\section{MS-MoE 模块设计}\label{sec:3-2}
+
+\subsection{一维多尺度分组与摘要}\label{sec:3-2-1}
+
+对一条固定模态的图块序列，按连续 $s$ 个位置划分互不重叠的分组。主配置取 $\mathcal S=\{4,8,16\}$。在每行 8 个图块的输入网格上，$s=4$ 对应半行，$s=8$ 对应一行，$s=16$ 对应连续两行。这是分组在当前输入网格上的几何对应。分组之后，各组在同一个尺度内被池化为一个向量。
+
+以 $x^{(m)}_i\in\mathbb R^D$ 表示从零编号的图块特征。尺度 $s$ 使用一个输入和输出通道数均为 $D$ 的一维卷积。卷积核宽与步长均为 $s$，填充为零。令 $Q_s=\lfloor N/s\rfloor$，当 $N\ge s$ 时，第 $q$ 个完整分组的卷积输出写为
+\begin{equation}\label{eq:3-1}
+u^{(m)}_{s,q}=b_s+\sum_{r=0}^{s-1} W_{s,r}x^{(m)}_{qs+r},
+\qquad q=0,\ldots,Q_s-1 ,
+\end{equation}
+其中 $r$ 是组内偏移，$W_{s,r}\in\mathbb R^{D\times D}$，$b_s\in\mathbb R^D$。随后沿分组维度执行全局平均池化。对长度小于 $s$ 的非空序列，当前实现以原序列的全局均值作为该尺度的输入摘要。
+\begin{equation}\label{eq:3-2}
+z^{(m)}_s =
+\begin{cases}
+Q_s^{-1}\displaystyle\sum_{q=0}^{Q_s-1}u^{(m)}_{s,q},&N\ge s,\\[6pt]
+N^{-1}\displaystyle\sum_{i=0}^{N-1} x^{(m)}_i,&0<N<s.
+\end{cases}
+\end{equation}
+对于 $N\ge s$，无填充卷积仅覆盖前 $Q_ss$ 个位置。本文的标准输入得到 32、16、8 个完整分组，三个尺度均覆盖全部 128 个图块。式~\eqref{eq:3-1} 与式~\eqref{eq:3-2} 之间没有逐组非线性变换，这一运算顺序决定了第~\ref{sec:3-3}~节的等价关系。
+
+\subsection{尺度专家与样本条件门控}\label{sec:3-2-2}
+
+每个尺度 $s_k$ 对应一个独立专家 $E_k$。卷积及池化先生成固定维度的摘要，专家再对摘要进行非线性变换。对 $k=1,\ldots,K$，令 $K=|\mathcal S|$，专家输出为
+\begin{equation}\label{eq:3-3}
+h^{(m)}_k = E_k(z^{(m)}_{s_k})
+= z^{(m)}_{s_k}+W_{2,k}\,\mathrm{Dropout}
+  \bigl(\mathrm{GELU}(W_{1,k}z^{(m)}_{s_k}+b_{1,k})\bigr)+b_{2,k}.
+\end{equation}
+主配置的隐藏维为 1024，Dropout 比率为 0.1，输出维数仍为 $D=512$。同一尺度的专家跨模态复用。
+
+门控以该样本的全部尺度摘要为输入。三尺度配置将 $3D$ 维向量经线性变换降至 768 维，随后施加层归一化、GELU 和 Dropout，再映射为 $K$ 个得分 $\ell^{(m)}$。计算权重时使用温度 $\tau=0.7$。
+\begin{equation}\label{eq:3-4}
+w^{(m)}_k=\frac{\exp(\ell^{(m)}_k/\tau)}
+                   {\sum_{j=1}^{K}\exp(\ell^{(m)}_j/\tau)}.
+\end{equation}
+门控末层采用小幅随机权重和零偏置初始化，使训练初始的混合权重接近均匀。各专家均参与前向计算，融合结果经线性层、层归一化、GELU、Dropout 生成残差。
+\begin{equation}\label{eq:3-5}
+f_{\mathrm{moe}}^{(m)}=\Phi\!\left(\sum_{k=1}^K w^{(m)}_k h^{(m)}_k\right).
+\end{equation}
+该机制采用密集加权。MFRNet 在局部图块上进行稀疏专家选择\cite{feng2025mfrnet}，DeMo 的专家按解耦后的模态组合组织\cite{wang2025demo}。本文的专家分工依据是同一模态内的分组长度，门控决定各尺度输出在 CLS 残差中的权重。固定融合配置保留各尺度和专家，将式~\eqref{eq:3-4} 的权重替换为每个样本共享的常数。
+
+三尺度动态配置中，参与前向的分组卷积、尺度专家、门控及融合投影分别包含 7\,341\,568、3\,150\,336、1\,184\,259 和 263\,680 个参数，合计 11\,939\,843 个，三模态共享一套参数。这一统计按实际调用的新增算子计算。尺度改变时，一维卷积的参数量随核宽改变。比较不同尺度组合的结果时，需同时考虑参数预算变化。
+
+训练时向身份检索目标加入门控正则。以 $W\in\mathbb R^{B\times K}$ 表示一个批次的门控权重，$\bar w_k$ 表示第 $k$ 列的均值。平衡项约束专家平均权重相对均匀目标 $1/K$ 的偏离，容忍阈值为 $\delta=0.3$。
+\begin{equation}\label{eq:3-6}
+\mathcal L_{\mathrm{bal}}=\frac1K\sum_{k=1}^{K}
+  \left[\max\!\left(0,\frac{|\bar w_k-1/K|}{1/K}-\delta\right)\right]^2 .
+\end{equation}
+集中度项采用归一化基尼不纯度，值越小意味着单样本权重越集中。
+\begin{equation}\label{eq:3-7}
+\mathcal L_{\mathrm{spa}}=\frac1B\sum_{b=1}^B
+\frac{1-\sum_{k=1}^K W_{b,k}^2}{1-1/K}.
+\end{equation}
+对 $W$ 逐行进行 $L_2$ 归一化得到 $\widetilde W$，多样性项取 $C=\widetilde W^\top\widetilde W$ 的非对角元素均值。
+\begin{equation}\label{eq:3-8}
+\mathcal L_{\mathrm{div}}=\frac{1}{K(K-1)}\sum_{i\ne j} C_{ij}.
+\end{equation}
+单专家时集中度项和多样性项均取零。代表性动态记录中的求解器配置取 $\mathcal L_{\mathrm{moe}}=0.001\mathcal L_{\mathrm{bal}}+0.0001\mathcal L_{\mathrm{spa}}+0.001\mathcal L_{\mathrm{div}}$。当前共享骨干按 RGB、近红外、热红外顺序更新权重缓存，训练端使用最近一次调用的权重计算辅助损失。验证日志中的门控权重也基于最近一次调用，其解释范围见第~\ref{sec:3-4-3}~节。
+
+\subsection{CLS 残差更新与局部聚合}\label{sec:3-2-3}
+
+对每路模态，将融合向量加至 CLS 标记，再与原图块序列重组。
+\begin{equation}\label{eq:3-9}
+\widetilde c^{(m)}=c^{(m)}+f_{\mathrm{moe}}^{(m)},
+\qquad
+\widetilde X^{(m)}=[\widetilde c^{(m)};\mathbf{x}^{(m)}].
+\end{equation}
+AAM 首先将全局标记与图块分离，对三路原图块序列执行两层局部聚合。设 $\hat x_i^{(m)}$ 为扫描后的第 $i$ 个局部向量，则各模态表征按下式计算。
+\begin{equation}\label{eq:3-10}
+f_{\mathrm{out}}^{(m)}=
+\mathrm{LinearRed}_m\!\left[
+  \mathrm{LayerNorm}\!\left(
+  \widetilde c^{(m)}\mathbin{\|}\frac1N\sum_{i=0}^{N-1}\hat x_i^{(m)}
+  \right)\right] .
+\end{equation}
+这里 $\mathbin{\|}$ 表示沿特征维拼接，$\mathrm{LinearRed}_m$ 将 $2D$ 维向量投影回 $D$ 维。三路结果按式~\eqref{eq:2-6} 的方式拼接，得到本章用于检索的 $3D=1536$ 维表征。
+\begin{equation}\label{eq:3-11}
+F_{\mathrm{fuse}}=f_{\mathrm{out}}^{(R)}
+ \mathbin{\|} f_{\mathrm{out}}^{(N)}\mathbin{\|} f_{\mathrm{out}}^{(T)} .
+\end{equation}
+
+在本章的双分支训练配置中，三个增强 CLS 的直接拼接 $F_{\mathrm{ori}}$ 与 AAM 输出 $F_{\mathrm{fuse}}$ 并行接受监督。两条分支分别利用 BNNeck 后的分类得分计算身份损失，以分支特征计算三元组损失\cite{luo2019bag,hermans2017triplet}。
+\begin{equation}\label{eq:3-12}
+\mathcal L=\sum_{b\in\{\mathrm{ori},\,\mathrm{fuse}\}}
+ \left(0.25\mathcal L_{\mathrm{ID}}^{(b)}+\mathcal L_{\mathrm{Tri}}^{(b)}\right)
+ +\mathcal L_{\mathrm{moe}}.
+\end{equation}
+评估阶段使用 $F_{\mathrm{fuse}}$，归一化与图库排序按第~\ref{sec:2-1}~节处理。算法~\ref{alg:3-1} 给出用于检索的前向步骤。
+
+\begin{algorithm}[!htbp]
+\small
+\caption{MS-MoE 的检索前向流程}
+\label{alg:3-1}
+\KwIn{配对多模态图像，分组尺度 $\mathcal S$，已训练模型参数}
+\KwOut{联合检索特征 $F_{\mathrm{fuse}}$}
+\For{$m\in\{R,N,T\}$}{
+  编码 $I^{(m)}$，取 CLS 标记 $c^{(m)}$ 与图块序列 $\mathbf{x}^{(m)}$\;
+  \For{$s_k\in\mathcal S$}{
+    按式~\eqref{eq:3-2} 计算尺度摘要 $z^{(m)}_{s_k}$，按式~\eqref{eq:3-3} 计算专家输出 $h^{(m)}_k$\;
+  }
+  按式~\eqref{eq:3-4} 与式~\eqref{eq:3-5} 加权融合，更新 $\widetilde c^{(m)}$\;
+}
+对三路 $\mathbf{x}^{(m)}$ 执行 AAM 局部扫描，计算各模态的扫描均值\;
+按式~\eqref{eq:3-10} 融合扫描均值与 $\widetilde c^{(m)}$，按式~\eqref{eq:3-11} 拼接三路表征\;
+\end{algorithm}
+
+\section{分组摘要的统计性质}\label{sec:3-3}
+
+\subsection{组内同位置均值及其等价表示}\label{sec:3-3-1}
+
+固定视觉编码器输出，省略模态上标。对于 $N\ge s$，将式~\eqref{eq:3-1} 代入式~\eqref{eq:3-2}，交换有限求和得到
+\begin{equation}\label{eq:3-13}
+z_s=\frac1{Q_s}\sum_{q=0}^{Q_s-1}\left(b_s+\sum_{r=0}^{s-1}W_{s,r}x_{qs+r}\right)
+   = b_s+\sum_{r=0}^{s-1} W_{s,r}\frac1{Q_s}\sum_{q=0}^{Q_s-1}x_{qs+r}.
+\end{equation}
+将每个完整组中处于同一偏移 $r$ 的图块跨组平均，记为
+\begin{equation}\label{eq:3-14}
+\mu_{s,r}=\frac1{Q_s}\sum_{q=0}^{Q_s-1}x_{qs+r},\qquad 0\le r<s .
+\end{equation}
+尺度摘要因而是这些均值的仿射组合。
+\begin{equation}\label{eq:3-15}
+z_s=b_s+\sum_{r=0}^{s-1}W_{s,r}\mu_{s,r}.
+\end{equation}
+这个形式明确了池化后保留的信息。在 $16\times8$ 的行优先网格中，$s=4$ 的一个均值合并列号相差 4 的两个列，$s=8$ 的八个均值分别对应八列，$s=16$ 进一步按行索引的奇偶性区分各列。分组卷积加池化在这一阶段仅保留各偏移的均值，经专家进行的非线性变换发生在摘要形成之后。上游自注意力和 AAM 的局部扫描仍提供图块级的上下文建模。
+
+\subsection{置换不变性、尺度嵌套与适用条件}\label{sec:3-3-2}
+
+对尺度 $s$ 的每个偏移 $r$，在完整组之间独立交换该偏移的向量。若 $\pi_r$ 是完整组索引的任意置换，令 $x'_{qs+r}=x_{\pi_r(q)s+r}$，则式~\eqref{eq:3-14} 中求和项保持不变，因此
+\begin{equation}\label{eq:3-16}
+z_s(\mathbf{x}')=z_s(\mathbf{x}).
+\end{equation}
+上述性质针对已经编码的图块，以及给定尺度下保持组内偏移的置换。它限定了单个摘要可区分的排列。AAM 扫描直接使用有序图块，整体检索特征仍由局部路径和增强 CLS 共同决定。
+
+当 $N$ 为 16 的整数倍时，三个尺度覆盖相同的图块集合。将尺度 16 中对应同一较小偏移的均值合并，可得
+\begin{equation}\label{eq:3-17}
+\mu_{8,r}=\tfrac12(\mu_{16,r}+\mu_{16,r+8}),\qquad 0\le r<8 ,
+\end{equation}
+\begin{equation}\label{eq:3-18}
+\mu_{4,r}=\tfrac14\sum_{j=0}^3\mu_{16,r+4j},\qquad 0\le r<4 .
+\end{equation}
+因此，尺度 16 的完整偏移均值足以重构尺度 4 和 8 的偏移均值。这里的重构对象是汇总后尚未投影的统计量。各尺度有独立的卷积投影和非线性专家，所以该关系本身无法确定各训练分支的输出是否等效，也无法从中推断哪个配置的排序精度更高。当三个尺度的尾部覆盖范围不一致时，式~\eqref{eq:3-17} 与式~\eqref{eq:3-18} 的共同覆盖条件需重新检查。
+
+上述嵌套关系也给出了一个对照设计的依据。设两个已编码的输入在每个模 16 的偏移位置上具有相同的组间均值，即使各组原有图块的顺序不同，由式~\eqref{eq:3-15}、\eqref{eq:3-17} 和\eqref{eq:3-18}，两者的三尺度摘要仍完全相同。在固定参数与推理状态下，对应的专家输出、门控权重和融合残差也相同。融合后的检索特征仍可能因原 CLS 和经扫描的局部特征不同而变化。因此，分析尺度残差时需要关注尺度摘要能够区分的输入差异，同时保留整体网络利用有序图块的能力。
+
+尺度间共享上游统计并不能直接推出它们在训练中有相同作用。不同独立投影和专家使每个尺度拥有各自的参数化路径，优化过程也会受到学习率和门控约束影响。因此，本节推导用于限定模块表达的对象，实验中比较的是具体参数配置达到的结果。
+
+\section{实验设置与结果分析}\label{sec:3-4}
+
+\subsection{RGBNT201 评估协议及运行配置}\label{sec:3-4-1}
+
+本章使用 RGBNT201 的 171 个训练身份与 30 个测试身份\cite{zheng2021pfnet}。评估对归一化后的 AAM 特征排序，排除与查询同身份且同摄像头的候选，使用第~\ref{sec:2-1}~节定义的 mAP 与 Rank-1。下文的本地记录均来自训练期间的检索验证。峰值轮指验证 mAP 最高的轮次，Rank-1 取自同轮。第 60 轮用于比较共同训练终点的记录。
+
+本地基线采用种子 1111、批大小 64、每个身份采样 4 组、Adam 初始学习率 $3.5\times10^{-4}$、10 轮预热和每轮验证。代表性三尺度动态配置采用种子 42、批大小 32、每个身份采样 8 组、Adam 初始学习率 $5\times10^{-4}$、20 轮预热及每五轮验证。两组训练均持续 60 轮，预热后采用余弦调度，权重衰减分别为 $10^{-4}$ 和 $5\times10^{-4}$。记录中的双向扫描配置分别为 \texttt{1.0} 和 \texttt{false}。主配置关闭 Top-$k$ 权重掩蔽，门控学习率因子为 0.01。公开 MambaPro 结果直接取自原论文的 RGBNT201 表\cite{wang2025mambapro}。
+
+\subsection{代表性结果、尺度组合与固定门控}\label{sec:3-4-2}
+
+表~\ref{tab:3-1} 给出公开结果与代表性归档运行。三尺度动态 A 和 B 的峰值验证 mAP 分别为 80.8\% 和 80.5\%，第 60 轮分别为 80.0\% 和 80.4\%。A 在第 40 轮获得最高的单轮 mAP，B 在固定第 60 轮时 mAP 较高。三尺度动态 C 的末轮同时是其最佳验证轮。由于训练采样、学习率、扫描开关以及验证周期随配置改变，与本地基线的差值反映整套训练配置的表现。
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201 公开基准与代表性归档运行（单位为 \%）}
+\label{tab:3-1}
+\begin{tabularx}{\textwidth}{L C{1.25cm} C{2.7cm} C{2.7cm}}
+\toprule
+运行 & 峰值轮 & 峰值轮 mAP / Rank-1 & 第 60 轮 mAP / Rank-1 \\
+\midrule
+公开 MambaPro\cite{wang2025mambapro} & \multicolumn{1}{c}{未列} & 78.9 / 83.4 & \multicolumn{1}{c}{未列} \\
+\midrule
+本地基线 A & 60 & 75.2 / 80.1 & 75.2 / 80.1 \\
+本地基线 B & 48 & 74.9 / 80.1 & 74.5 / 79.3 \\
+\midrule
+三尺度动态 A（\texttt{Archive-MS3-A}） & 40 & 80.8 / 85.3 & 80.0 / 84.6 \\
+三尺度动态 B（\texttt{Archive-MS3-B}） & 55 & 80.5 / 84.6 & 80.4 / 84.3 \\
+三尺度动态 C（\texttt{Archive-MS3-C}） & 60 & 79.4 / 81.9 & 79.4 / 81.9 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{公开 MambaPro 一行列的是原论文报告值。各本地行的 Rank-1 与 mAP 取同一轮。代表性三尺度运行与附录 A 的编号对应。}
+\end{table}
+
+表~\ref{tab:3-2} 给出含单尺度、双尺度和三尺度的归档配置。三组双尺度的末轮 mAP 分别为 76.1\%、77.3\% 和 73.6\%。其中 $\{4,16\}$ 比 $\{8,16\}$ 高 3.7 个百分点，同时这两组因卷积宽度不同而使用不同的参数量。该结果支持在本组记录中保留尺度 4 的配置表现较高。
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\caption{RGBNT201 分组尺度与融合方式的归档结果（单位为 \%）}
+\label{tab:3-2}
+\begin{tabularx}{\textwidth}{C{1.9cm} L C{1.22cm} C{2.35cm} C{2.35cm}}
+\toprule
+分组尺度 & 融合方式 & 峰值轮 & 峰值轮 mAP / Rank-1 & 第 60 轮 mAP / Rank-1 \\
+\midrule
+$\{4\}$ & 单专家 & 45 & 76.1 / 80.1 & 75.3 / 78.2 \\
+$\{8\}$ & 单专家 & 50 & 75.3 / 77.5 & 75.1 / 78.0 \\
+\midrule
+$\{4,8\}$ & 双尺度动态 & 45 & 76.8 / 80.1 & 76.1 / 78.1 \\
+$\{4,16\}$ & 双尺度动态 & 45 & 77.8 / 81.6 & 77.3 / 81.2 \\
+$\{8,16\}$ & 双尺度动态 & 60 & 73.6 / 74.8 & 73.6 / 74.8 \\
+\midrule
+$\{4,8,16\}$ & 近均匀固定，第 1 次 & 55 & 75.8 / 77.8 & 75.3 / 76.6 \\
+$\{4,8,16\}$ & 近均匀固定，第 2 次 & 50 & 71.5 / 74.6 & 70.6 / 72.6 \\
+$\{4,8,16\}$ & 三尺度动态 A & 40 & 80.8 / 85.3 & 80.0 / 84.6 \\
+$\{4,8,16\}$ & 三尺度动态 B & 55 & 80.5 / 84.6 & 80.4 / 84.3 \\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{每个尺度对应一个专家。固定融合的权重为 $[0.33,0.33,0.34]$。三尺度动态 A、B 与表~\ref{tab:3-1} 为同两条记录。}
+\end{table}
+
+在相同三尺度集合下，两条动态运行的第 60 轮 mAP 为 80.0\% 和 80.4\%，两条近均匀固定融合运行分别为 75.3\% 和 70.6\%。固定融合的两次末轮相差 4.7 个百分点，表明解释动态与固定之间的差值时也需要考虑重复运行波动。固定对照仅覆盖一组近均匀权重，现有数据支持这些动态配置相对该固定配置的观察结果。对于样本自适应本身的收益，还需要在训练条件匹配的记录中比较学习门与偏重首尺度的固定权重。
+
+\subsection{同种子复跑与验证选轮}\label{sec:3-4-3}
+
+附录~\ref{app:a} 汇总了种子均为 42 的 12 条三尺度动态记录。第一批 3 次运行的峰值和第 60 轮 mAP 均值分别为 80.40\% 与 79.70\%，样本标准差分别为 0.26 和 0.30 个百分点。第二批 9 次的相应均值为 79.23\% 与 78.73\%，样本标准差分别为 0.87 和 1.10 个百分点。标准差反映各批次内部复跑的离散程度。图~\ref{fig:3-2} 显示，12 次运行中有 11 次的末轮低于各自峰值，最大差值为 2.0 个百分点。峰值反映验证中达到过的性能，第 60 轮使不同运行在同一训练终点上可供对照。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures_idea_style/fig3_2_replay_idea.pdf}
+\caption{RGBNT201 同种子复跑的最佳验证轮与第 60 轮 mAP}
+\label{fig:3-2}
+\hnuFigNote{每条连线对应同一次归档运行。空心方形为第 60 轮，实心圆为最佳验证轮。两批合计 12 次，完整轮次和数值见附录~\ref{app:a}。}
+\end{figure}
+
+两条代表性运行的局部门控记录显示，动态 A 的尺度 4 权重从第 5 轮的 0.35 变为第 40 轮的 0.92，动态 B 从第 5 轮的 0.36 变为第 55 轮的 0.95。当前验证代码的读取位置对应最近一次前向写入的权重，按模态调用顺序通常为末批热红外，随后按批平均。归档数值说明这些记录偏向尺度 4。权重的全量样本分布和模态差异需要按样本采集才能判断，专家的实际输出贡献还受专家向量大小、方向与融合投影影响。附录 B 的 t-SNE 投影和单样本 EigenCAM 用于辅助观察特征分布和局部响应\cite{vandermaaten2008tsne,muhammad2020eigencam}。
+
+将图~\ref{fig:3-2} 的每对端点相减，12 次运行的最佳验证 mAP 比固定第 60 轮平均高 0.55 个百分点，中位差为 0.30 个百分点。最佳轮分布在第 30 至第 60 轮，其中 5 次出现在第 55 轮。存在末轮恰为最佳轮的运行，也有明显回落的运行。这些差异说明，某一次运行从峰值回落的幅度不能代表整批模型的后期变化。正文同时保留每次运行的固定轮结果和选轮结果，使读者能够核查阶段性最高指标与相同训练终点下的差别。逐次数据见表~\ref{tab:A-1}。
+
+尺度对照也应结合相同的读数规则解释。三组双尺度运行中，$\{4,16\}$ 在第 60 轮的 Rank-1 为 81.2\%，且该轮 mAP 在这三组中最高。两组固定三尺度实验虽共享权重向量，末轮结果仍相差 4.7 个 mAP 百分点。把这两类证据放在一起，可以看到配置选择和单次运行波动均会影响结果。尺度 4 在局部门控日志中获得较大权重，与包含该尺度的配置表现可并列观察，现有记录仍需对训练条件和门控策略作控制，才能判断两者的关系。
+
+\section{本章小结}\label{sec:3-5}
+
+本章在共享视觉编码器的输出端构建 MS-MoE，利用一维分组摘要、尺度专家和条件加权更新各模态的 CLS 标记，并经 AAM 融合扫描后的局部信息。固定输入下，分组卷积与池化等价于组内偏移均值的仿射组合。三个尺度覆盖同一序列时，较小尺度的偏移均值可由最大尺度的偏移均值重构。RGBNT201 的两条代表性三尺度动态记录达到 80.8\% 与 80.5\% 的峰值验证 mAP，固定第 60 轮为 80.0\% 与 80.4\%。同种子复跑进一步量化了选轮和运行间的波动。下一章在视觉表征的基础上讨论图像派生的文本特征及其接入位置。

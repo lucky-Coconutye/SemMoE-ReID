@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="580" viewBox="0 0 1040 580">
+  <defs>
+    <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#111827"/>
+    </marker>
+    <marker id="arr-rgb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#548235"/>
+    </marker>
+    <marker id="arr-nir" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#3B6CB7"/>
+    </marker>
+    <marker id="arr-tir" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C0504D"/>
+    </marker>
+    <marker id="arr-trn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C85A5A"/>
+    </marker>
+    <marker id="arr-amb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C48B28"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1040" height="580" fill="#FFFFFF"/>
+
+  
+    <rect x="28" y="28" width="984" height="100" rx="9" ry="9" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.15"/>
+    <rect x="40" y="44" width="158" height="68" rx="7" ry="7" fill="#E2F0D9" stroke="#548235" stroke-width="1.35"/>
+    <text x="119" y="70" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#274E13">01 · 离线计算与导出层</text>
+    <text x="119" y="90" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.8" fill="#374151">Offline Pipeline</text>
+
+    <rect x="218" y="46" width="360" height="64" rx="7" ry="7" fill="#FFFFFF" stroke="#548235" stroke-width="1.25"/>
+    <text x="398" y="71" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">RGB / NIR / TIR 配对测试样本</text>
+    <text x="398" y="93" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">RGBNT201（30 身份 · 836 组同名文件）</text>
+
+    <rect x="612" y="46" width="386" height="64" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.4"/>
+    <text x="805" y="71" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#1F3C73">模型推理、候选排序与复合图导出</text>
+    <text x="805" y="93" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">按基线 / 优化角色生成排序 PNG 与运行摘要</text>
+  
+
+    <rect x="28" y="158" width="984" height="100" rx="9" ry="9" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.15"/>
+    <rect x="40" y="174" width="158" height="68" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.35"/>
+    <text x="119" y="200" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#1F3C73">02 · 本地归档存储层</text>
+    <text x="119" y="220" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.8" fill="#374151">Local Snapshot</text>
+
+    <rect x="218" y="176" width="360" height="64" rx="7" ry="7" fill="#FFFFFF" stroke="#548235" stroke-width="1.25"/>
+    <text x="398" y="201" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">三谱静态样本目录</text>
+    <text x="398" y="223" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">RGB / NI / TI 按完整文件名（帧粒度）索引</text>
+
+    <rect x="612" y="176" width="386" height="64" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.4"/>
+    <text x="805" y="201" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#1F3C73">离线排序图件归档目录</text>
+    <text x="805" y="223" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">按 (PID, K, 角色) 索引：Top-1 60 份 · Top-5 6 份 · Top-10 0 份</text>
+  
+
+    <rect x="28" y="288" width="984" height="100" rx="9" ry="9" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.15"/>
+    <rect x="40" y="304" width="158" height="68" rx="7" ry="7" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.35"/>
+    <text x="119" y="330" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#784E0A">03 · 本地文件服务层</text>
+    <text x="119" y="350" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.8" fill="#374151">Python HTTP :8001</text>
+
+    <rect x="218" y="306" width="360" height="64" rx="7" ry="7" fill="#FFFFFF" stroke="#548235" stroke-width="1.25"/>
+    <text x="398" y="331" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">样本抽取与静态图像接口</text>
+    <text x="398" y="353" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#374151">GET /api/get_random_target_id · /datasets/{dir}/{file}</text>
+
+    <rect x="612" y="306" width="386" height="64" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.4"/>
+    <text x="805" y="331" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#1F3C73">排序图件直连分发与缺件响应</text>
+    <text x="805" y="353" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.4" fill="#374151">GET /api/rank_image/{p}/{m}/{K}/{r}（存在 200 / 缺件 404）</text>
+  
+
+    <rect x="28" y="444" width="984" height="106" rx="9" ry="9" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.15"/>
+    <rect x="40" y="460" width="158" height="74" rx="7" ry="7" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.35"/>
+    <text x="119" y="486" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#7F1D1D">04 · 交互复查前端层</text>
+    <text x="119" y="506" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.8" fill="#374151">React + Vite :5173</text>
+
+    <rect x="218" y="462" width="360" height="70" rx="7" ry="7" fill="#FFFFFF" stroke="#548235" stroke-width="1.25"/>
+    <text x="398" y="487" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">目标样本面板（帧级三谱并排）</text>
+    <text x="398" y="509" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">Zustand 共享当前 PID 与三路地址，支持模态观察标记</text>
+
+    <rect x="612" y="462" width="386" height="70" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.4"/>
+    <text x="805" y="487" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#1F3C73">检索结果面板（身份级图件复查）</text>
+    <text x="805" y="509" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">切换 Top-K 档位与模型角色；404 占位回退并可切回恢复</text>
+  
+
+  <line x1="578" y1="78" x2="608" y2="78" stroke="#111827" stroke-width="1.45" marker-end="url(#arr-blk)"/>
+
+  <line x1="398" y1="110" x2="398" y2="172" stroke="#548235" stroke-width="1.5" marker-end="url(#arr-rgb)"/>
+  <line x1="805" y1="110" x2="805" y2="172" stroke="#3B6CB7" stroke-width="1.55" marker-end="url(#arr-nir)"/>
+
+  <line x1="398" y1="240" x2="398" y2="302" stroke="#548235" stroke-width="1.5" marker-end="url(#arr-rgb)"/>
+  <line x1="805" y1="240" x2="805" y2="302" stroke="#3B6CB7" stroke-width="1.55" marker-end="url(#arr-nir)"/>
+
+  <line x1="398" y1="370" x2="398" y2="458" stroke="#548235" stroke-width="1.5" marker-end="url(#arr-rgb)"/>
+  <rect x="290" y="402" width="216" height="28" rx="5" ry="5" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.2"/>
+  <text x="398" y="420" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" font-weight="700" fill="#784E0A">JSON / JPEG 经 Vite (:5173) 代理</text>
+
+  <line x1="805" y1="370" x2="805" y2="458" stroke="#3B6CB7" stroke-width="1.6" marker-end="url(#arr-nir)"/>
+  <rect x="694" y="402" width="222" height="28" rx="5" ry="5" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.25"/>
+  <text x="805" y="420" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" font-weight="700" fill="#1F3C73">排序 PNG 直连本地服务 (:8001)</text>
+
+  <line x1="578" y1="497" x2="608" y2="497" stroke="#C48B28" stroke-width="1.5" marker-end="url(#arr-amb)"/>
+  <text x="593" y="489" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#784E0A">PID</text>
+</svg>

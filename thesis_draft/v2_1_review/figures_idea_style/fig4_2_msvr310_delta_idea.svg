@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="316" viewBox="0 0 860 316">
+  <rect x="0" y="0" width="860" height="316" fill="#FFFFFF"/>
+
+  <!-- Top Legend (clean, de-AI, IDEA color grammar) -->
+  <g>
+    <rect x="174" y="21" width="14" height="10" rx="2" fill="#C0504D"/>
+    <text x="194" y="30" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600" fill="#111827">第 30 轮负向差值</text>
+
+    <rect x="306" y="21" width="14" height="10" rx="2" fill="#F8DFDD" stroke="#C0504D" stroke-width="1.3"/>
+    <text x="326" y="30" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="#374151">第 60 轮负向差值</text>
+
+    <rect x="444" y="21" width="14" height="10" rx="2" fill="#548235"/>
+    <text x="464" y="30" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600" fill="#111827">第 30 轮正向增益</text>
+
+    <rect x="576" y="21" width="14" height="10" rx="2" fill="#E2F0D9" stroke="#548235" stroke-width="1.3"/>
+    <text x="596" y="30" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="#374151">第 60 轮正向增益</text>
+  </g>
+
+  <!-- Subtle vertical gridlines -->
+  
+      <line x1="242.5" y1="62" x2="242.5" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="242.5" y1="248" x2="242.5" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="242.5" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">−8</text>
+    
+
+      <line x1="314.9" y1="62" x2="314.9" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="314.9" y1="248" x2="314.9" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="314.9" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">−6</text>
+    
+
+      <line x1="387.2" y1="62" x2="387.2" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="387.2" y1="248" x2="387.2" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="387.2" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">−4</text>
+    
+
+      <line x1="459.6" y1="62" x2="459.6" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="459.6" y1="248" x2="459.6" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="459.6" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">−2</text>
+    
+
+      <line x1="532.0" y1="62" x2="532.0" y2="248" stroke="#111827" stroke-width="1.35" />
+      <line x1="532.0" y1="248" x2="532.0" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="532.0" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#111827">0</text>
+    
+
+      <line x1="604.4" y1="62" x2="604.4" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="604.4" y1="248" x2="604.4" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="604.4" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">+2</text>
+    
+
+      <line x1="676.8" y1="62" x2="676.8" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="676.8" y1="248" x2="676.8" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="676.8" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">+4</text>
+    
+
+      <line x1="749.1" y1="62" x2="749.1" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="749.1" y1="248" x2="749.1" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="749.1" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">+6</text>
+    
+
+      <line x1="821.5" y1="62" x2="821.5" y2="248" stroke="#ECEFF3" stroke-width="1" />
+      <line x1="821.5" y1="248" x2="821.5" y2="253" stroke="#111827" stroke-width="1.05"/>
+      <text x="821.5" y="268" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="400" fill="#111827">+8</text>
+    
+
+  <!-- Baseline zero reference header -->
+  <text x="532.0" y="55" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10" font-weight="700" fill="#374151">同轮基线基准（E30: 41.0%，E60: 39.6%）</text>
+
+  <!-- Subtle horizontal separator between text-only and joint rows -->
+  <line x1="20" y1="188" x2="836" y2="188" stroke="#D1D5DB" stroke-width="0.95" stroke-dasharray="3,2.5"/>
+
+  <!-- Bars + Labels -->
+  
+      <!-- Row Label -->
+      <text x="212" y="102.0" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="600" fill="#111827">仅文本 0.03（含模态引导）</text>
+
+      <!-- Epoch 30 bar (solid) -->
+      <rect x="434.3" y="78.0" width="97.7" height="18" rx="2.5" fill="#C0504D"/>
+      <text x="428.3" y="90.8" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" font-weight="700" fill="#78221F">E30: −2.7 pp (38.3%)</text>
+
+      <!-- Epoch 60 bar (soft fill + border) -->
+      <rect x="398.1" y="100.0" width="133.9" height="18" rx="2.5" fill="#F8DFDD" stroke="#C0504D" stroke-width="1.25"/>
+      <text x="392.1" y="112.8" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.0" fill="#374151">E60: −3.7 pp (35.9%)</text>
+    
+
+      <!-- Row Label -->
+      <text x="212" y="162.0" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="600" fill="#111827">仅文本 0.005（含模态引导）</text>
+
+      <!-- Epoch 30 bar (solid) -->
+      <rect x="358.3" y="138.0" width="173.7" height="18" rx="2.5" fill="#C0504D"/>
+      <text x="352.3" y="150.8" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" font-weight="700" fill="#78221F">E30: −4.8 pp (36.2%)</text>
+
+      <!-- Epoch 60 bar (soft fill + border) -->
+      <rect x="419.8" y="160.0" width="112.2" height="18" rx="2.5" fill="#F8DFDD" stroke="#C0504D" stroke-width="1.25"/>
+      <text x="413.8" y="172.8" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.0" fill="#374151">E60: −3.1 pp (36.5%)</text>
+    
+
+      <!-- Row Label -->
+      <text x="212" y="222.0" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#274E13">视觉 MoE + 文本 0.005 联合</text>
+
+      <!-- Epoch 30 bar (solid) -->
+      <rect x="532.0" y="198.0" width="162.9" height="18" rx="2.5" fill="#548235"/>
+      <text x="700.9" y="210.8" text-anchor="start" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" font-weight="700" fill="#274E13">E30: +4.5 pp (45.5%)</text>
+
+      <!-- Epoch 60 bar (soft fill + border) -->
+      <rect x="532.0" y="220.0" width="130.3" height="18" rx="2.5" fill="#E2F0D9" stroke="#548235" stroke-width="1.25"/>
+      <text x="668.3" y="232.8" text-anchor="start" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.0" fill="#374151">E60: +3.6 pp (43.2%)</text>
+    
+
+  <!-- Clean Bottom X-Axis Line -->
+  <line x1="228" y1="248" x2="836" y2="248" stroke="#111827" stroke-width="1.1"/>
+
+  <!-- X-axis Title & Footnote -->
+  <text x="532.0" y="290" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">相对同轮基线的验证 mAP 差值（百分点，pp）</text>
+  <text x="20" y="306" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#6B7280">注：数据严格取自表 4-2（同批次 seed=1111，场景过滤评估）；第 30 轮为联合配置最佳验证轮，第 60 轮为共同训练终点。</text>
+</svg>

@@ -1,0 +1,36 @@
+%!TEX encoding = UTF-8 Unicode
+\chapter{系统缺件案例与备选接口}\label{app:c}
+
+\section{Top-10 缺件与恢复}\label{sec:app-c-1}
+
+图~\ref{fig:C-1} 记录了表~\ref{tab:5-2} 中身份 \texttt{000258} 的缺件操作。当档位切到 Top-10 时，服务返回 HTTP 404，图像组件显示空白占位图。档位与模型角色依然可切换。随后切回 Top-1 基线，界面重新显示归档图件。当前占位图未给出具体的缺失原因。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures_idea_style/appC_1_missing_idea.pdf}
+\caption{身份 \texttt{000258} 的 Top-10 缺件容错界面}
+\label{fig:C-1}
+\hnuFigNote{本地 Edge 浏览器实景截取右侧有效交互双栏。当档位切换至归档数为 0 的 Rank-10 时，服务返回 HTTP 404，右侧结果区显示空白占位，左侧三谱目标样本与状态区保持可用，切回 Top-1 或 Top-5 后立即恢复。}
+\end{figure}
+
+\section{备选结构化结果接口}\label{sec:app-c-2}
+
+第~\ref{sec:5-2-1}~节介绍的默认系统使用 Python 文件服务。工程目录另有一个 FastAPI 原型，其 \texttt{POST /api/reid\_rank\_query} 接口接收模型编号、滑窗尺寸、融合方式、MoE 开关、查询模态和目标标识。原型根据该组参数查找预存 JSON，缺件时进入图像或空结果回退分支。历史目录保留三份静态样例，本节依据源文件及样例说明数据契约，实际验收范围见表~\ref{tab:5-2}。
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.13}
+\caption{备选接口静态样例的响应字段}
+\begin{tabularx}{\textwidth}{Y{2.85cm} L}
+\toprule
+字段 & 内容 \\
+\midrule
+\texttt{metrics} & 静态结果中记录的 mAP 和 Rank-1 数值。\\
+\texttt{rank\_list} & 候选记录，包含样本标识、图像地址、相似度字段、时间和摄像头编号。\\
+\texttt{echo} & 查询身份、查询模态与模型配置。\\
+\bottomrule
+\end{tabularx}
+\hnuTabNote{示例字段用于说明接口结构。第 3、4 章的定量结果取自原始训练验证日志。}
+\end{table}

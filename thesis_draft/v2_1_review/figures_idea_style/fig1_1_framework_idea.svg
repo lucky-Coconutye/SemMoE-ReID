@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560">
+  <defs>
+    <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#111827"/>
+    </marker>
+    <marker id="arr-rgb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#548235"/>
+    </marker>
+    <marker id="arr-nir" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#3B6CB7"/>
+    </marker>
+    <marker id="arr-tir" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C0504D"/>
+    </marker>
+    <marker id="arr-trn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C85A5A"/>
+    </marker>
+    <marker id="arr-amb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C48B28"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1040" height="560" fill="#FFFFFF"/>
+
+  <!-- Top Foundation Banner -->
+  <rect x="118" y="28" width="896" height="56" rx="8" ry="8" fill="#F5F7FA" stroke="#111827" stroke-width="1.35"/>
+  <text x="566" y="51" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="700" fill="#111827">配对多光谱目标重识别（<tspan fill="#274E13">RGB</tspan> / <tspan fill="#1F3C73">NIR</tspan> / <tspan fill="#78221F">TIR</tspan>）方法与可视化系统研究</text>
+  <text x="566" y="72" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.8" fill="#374151">第 1–2 章 · 任务界定、RGBNT201 / RGBNT100 / MSVR310 评估协议与 MambaPro 视觉基线</text>
+
+  <!-- Left Tier Labels -->
+  <rect x="28" y="114" width="72" height="90" rx="7" ry="7" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/>
+  <text x="64" y="154" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#111827">研究问题</text>
+  <text x="64" y="174" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#6B7280">（§1.2.4）</text>
+
+  <rect x="28" y="232" width="72" height="114" rx="7" ry="7" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.35" stroke-dasharray="4,2.5"/>
+  <text x="64" y="284" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#7F1D1D">核心方法</text>
+  <text x="64" y="304" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#7F1D1D">（第 3–5 章）</text>
+
+  <rect x="28" y="376" width="72" height="90" rx="7" ry="7" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.3"/>
+  <text x="64" y="416" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#784E0A">核查证据</text>
+  <text x="64" y="436" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#784E0A">（实验/验收）</text>
+
+  <!-- Top Bus -->
+  <line x1="566" y1="84" x2="566" y2="98" stroke="#111827" stroke-width="1.35"/>
+  <line x1="262" y1="98" x2="870" y2="98" stroke="#111827" stroke-width="1.35"/>
+
+  
+      <line x1="262" y1="98" x2="262" y2="110" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+      <rect x="118" y="114" width="288" height="90" rx="8" ry="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.25"/>
+      <text x="262" y="140" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">问题一：局部尺度线索缺失</text>
+      <text x="262" y="164" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">MambaPro 全局 CLS 标记直通读出，</text>
+      <text x="262" y="183" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">缺少显式多尺度图块分组统计补充。</text>
+
+      <line x1="262" y1="204" x2="262" y2="228" stroke="#548235" stroke-width="1.5" marker-end="url(#arr-rgb)"/>
+
+      <rect x="118" y="232" width="288" height="114" rx="8" ry="8" fill="#E2F0D9" stroke="#548235" stroke-width="1.6" stroke-dasharray="5,3"/>
+      <rect x="130" y="242" width="264" height="22" rx="4" fill="#C5E0B4"/>
+      <text x="262" y="257" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#274E13">第 3 章 · 视觉特征增强</text>
+      <text x="262" y="286" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#111827">MS-MoE 多尺度混合专家</text>
+      <text x="262" y="308" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">一维分组 (<tspan font-family="'Times New Roman', serif" font-style="italic">s</tspan> ∈ {4, 8, 16}) + 残差专家，</text>
+      <text x="262" y="328" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">样本条件门控更新 CLS，保留 MA 扫描。</text>
+
+      <line x1="262" y1="346" x2="262" y2="372" stroke="#C48B28" stroke-width="1.45" marker-end="url(#arr-amb)"/>
+
+      <rect x="118" y="376" width="288" height="90" rx="8" ry="8" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.3"/>
+      <text x="262" y="401" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#784E0A">理论推导与 RGBNT201 实证</text>
+      <text x="262" y="425" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">组内偏移均值嵌套推导；12 次同种子复跑</text>
+      <text x="262" y="444" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">对照最佳验证轮 (80.8%) 与第 60 轮。</text>
+
+      <line x1="262" y1="466" x2="262" y2="482" stroke="#111827" stroke-width="1.25"/>
+    
+
+      <line x1="566" y1="98" x2="566" y2="110" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+      <rect x="422" y="114" width="288" height="90" rx="8" ry="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.25"/>
+      <text x="566" y="140" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">问题二：文本接入位置与条件</text>
+      <text x="566" y="164" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">图像派生属性常被异身份共享，</text>
+      <text x="566" y="183" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">需界定聚合前后接入位置与配置表现。</text>
+
+      <line x1="566" y1="204" x2="566" y2="228" stroke="#3B6CB7" stroke-width="1.5" marker-end="url(#arr-nir)"/>
+
+      <rect x="422" y="232" width="288" height="114" rx="8" ry="8" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.6" stroke-dasharray="5,3"/>
+      <rect x="434" y="242" width="264" height="22" rx="4" fill="#B4C7E7"/>
+      <text x="566" y="257" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#1F3C73">第 4 章 · 语义引导融合</text>
+      <text x="566" y="286" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#111827">离线分谱缓存 + 双接口设计</text>
+      <text x="566" y="308" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">按键查表 (<tspan font-family="'Times New Roman', serif" font-style="italic">d, k</tspan><tspan dy="2" font-size="7.5" font-family="'Times New Roman', serif" font-style="italic">i</tspan><tspan dy="-2">, </tspan><tspan font-family="'Times New Roman', serif" font-style="italic">m</tspan>) 缓存冻结 CLIP 向量，</text>
+      <text x="566" y="328" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">设计聚合后 CMTF 与聚合前 IMSG 接口。</text>
+
+      <line x1="566" y1="346" x2="566" y2="372" stroke="#C48B28" stroke-width="1.45" marker-end="url(#arr-amb)"/>
+
+      <rect x="422" y="376" width="288" height="90" rx="8" ry="8" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.3"/>
+      <text x="566" y="401" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#784E0A">三库静态核查与归档对照</text>
+      <text x="566" y="425" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">核查三库 18 份 IDEA 标注对齐与空描述；</text>
+      <text x="566" y="444" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">MSVR310 同批次对照呈正负配置差异。</text>
+
+      <line x1="566" y1="466" x2="566" y2="482" stroke="#111827" stroke-width="1.25"/>
+    
+
+      <line x1="870" y1="98" x2="870" y2="110" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+      <rect x="726" y="114" width="288" height="90" rx="8" ry="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.25"/>
+      <text x="870" y="140" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700" fill="#111827">问题三：结果个例复查断层</text>
+      <text x="870" y="164" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">全库 mAP/Rank-1 难以定位错排线索，</text>
+      <text x="870" y="183" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.4" fill="#374151">离线三谱样本与排序图件缺乏统一入口。</text>
+
+      <line x1="870" y1="204" x2="870" y2="228" stroke="#C0504D" stroke-width="1.5" marker-end="url(#arr-tir)"/>
+
+      <rect x="726" y="232" width="288" height="114" rx="8" ry="8" fill="#F8DFDD" stroke="#C0504D" stroke-width="1.6" stroke-dasharray="5,3"/>
+      <rect x="738" y="242" width="264" height="22" rx="4" fill="#F2C1BD"/>
+      <text x="870" y="257" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#78221F">第 5 章 · 检索可视化系统</text>
+      <text x="870" y="286" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.2" font-weight="700" fill="#111827">四层离线检索结果复查原型</text>
+      <text x="870" y="308" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">离线导出 → 本地归档 → Python 服务 →</text>
+      <text x="870" y="328" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#374151">React 交互浏览、档位/角色切换与恢复。</text>
+
+      <line x1="870" y1="346" x2="870" y2="372" stroke="#C48B28" stroke-width="1.45" marker-end="url(#arr-amb)"/>
+
+      <rect x="726" y="376" width="288" height="90" rx="8" ry="8" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.3"/>
+      <text x="870" y="401" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#784E0A">本地快照验收与一致性校验</text>
+      <text x="870" y="425" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">836 组三谱快照核对；代表身份 4 项响应</text>
+      <text x="870" y="444" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10.2" fill="#111827">SHA-256 校验通过，Top-10 缺件可恢复。</text>
+
+      <line x1="870" y1="466" x2="870" y2="482" stroke="#111827" stroke-width="1.25"/>
+    
+
+  <line x1="406" y1="289" x2="418" y2="289" stroke="#111827" stroke-width="1.35" stroke-dasharray="3,2" marker-end="url(#arr-blk)"/>
+  <line x1="710" y1="289" x2="722" y2="289" stroke="#111827" stroke-width="1.35" stroke-dasharray="3,2" marker-end="url(#arr-blk)"/>
+
+  <line x1="262" y1="482" x2="870" y2="482" stroke="#111827" stroke-width="1.25"/>
+  <line x1="566" y1="482" x2="566" y2="494" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+  <rect x="118" y="498" width="896" height="36" rx="8" ry="8" fill="#F5F7FA" stroke="#9CA3AF" stroke-width="1.2"/>
+  <text x="566" y="520" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.4" fill="#111827"><tspan font-weight="700" fill="#1F3C73">第 6 章 · 总结与展望</tspan>：归纳三项结论与证据边界，规划匹配条件消融及逐帧元数据溯源</text>
+</svg>

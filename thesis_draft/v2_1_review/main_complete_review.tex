@@ -1,0 +1,109 @@
+%!TEX encoding = UTF-8 Unicode
+%!TEX program = xelatex
+% Complete anonymous review manuscript.
+\documentclass[master,blind,super]{hnuthesis}
+
+\usepackage{unicode-math}
+% 离线 Tectonic 缓存兼容：unicode-math 已全面接管数学字形（latinmodern-math.otf），
+% 将 legacy OML/cmm/OMS/cmsy 映射至已缓存的 10pt 度量以避免小字号表格触发缺失 cmmi9/cmsy9 TFM 查询
+\AtBeginDocument{%
+  \DeclareFontShape{OML}{cmm}{m}{it}{<-> cmmi10}{}%
+  \DeclareFontShape{OML}{cmm}{b}{it}{<-> cmmi10}{}%
+  \DeclareFontShape{OMS}{cmsy}{m}{n}{<-> cmsy10}{}%
+  \DeclareFontShape{OMS}{cmsy}{b}{n}{<-> cmsy10}{}%
+}
+\setCJKmonofont[Path=./]{simsun.ttc}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.88]}{%
+  \IfFontExistsTF{Courier New}{\setmonofont{Courier New}[Scale=0.90]}{}%
+}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[export]{adjustbox}
+
+% 统一编号风格：按章短横线编号，与正文“式（X-Y）”“图 X-Y”“表 X-Y”“算法 X-Y”一致
+\renewcommand{\theequation}{\thechapter-\arabic{equation}}
+\renewcommand{\thefigure}{\thechapter-\arabic{figure}}
+\renewcommand{\thetable}{\thechapter-\arabic{table}}
+\renewcommand{\thealgocf}{\thechapter-\arabic{algocf}}
+
+% 表格自适应列型定义（支持中文自然换行与紧凑三线表排版）
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% 图注与表注统一排版宏（小五号宋体，悬挂对齐，避免与 \caption 混排冲突）
+\newcommand{\hnuFigNote}[1]{%
+  \par\vspace{4pt}%
+  \noindent\begin{minipage}{0.96\textwidth}%
+  \footnotesize\rmfamily\setlength{\baselineskip}{14pt}%
+  \textbf{图注}：#1%
+  \end{minipage}%
+}
+\newcommand{\hnuTabNote}[1]{%
+  \par\vspace{4pt}%
+  \noindent\begin{minipage}{0.98\textwidth}%
+  \footnotesize\rmfamily\setlength{\baselineskip}{14pt}%
+  \textbf{注}：#1%
+  \end{minipage}%
+}
+
+% Draw.io 架构/时序图优雅容错插图宏：
+% 矢量架构图为编译必需的 PDF 文件。
+\newcommand{\hnuDrawioGraphic}[3]{\includegraphics[width=#2]{figures/#1.pdf}}
+
+% 允许较宽的中文行间弹性，显著减少 URL/代码标识符导致的 Overfull \hbox
+\emergencystretch=2.5em
+
+% 导入封面元数据
+\input{metadata_complete_review}
+
+\hypersetup{hypertexnames=false}
+
+\begin{document}
+\special{pdf:minorversion 7}
+
+% 封面、英文封面、原创性声明与版权授权书
+\maketitle
+
+\input{chapters/abstract_complete_review}
+\makeatletter
+\renewcommand{\@pnumwidth}{2.45em}
+\renewcommand{\@tocrmarg}{3em}
+\makeatother
+\tableofcontents
+
+\begingroup
+  \renewcommand*{\addvspace}[1]{}
+  \phantomsection
+  \listoffigures
+  \addcontentsline{toc}{chapter}{插图索引}
+  \clearpage
+  \phantomsection
+  \listoftables
+  \addcontentsline{toc}{chapter}{附表索引}
+  \clearpage
+\endgroup
+\input{chapters/abbreviations_complete_review}
+
+\mainmatter
+\input{chapters/ch01_introduction_complete_review}
+\input{chapters/ch02_related_work_complete_review}
+\input{chapters/ch03_visual_moe_complete_review}
+\input{chapters/ch04_semantic_guidance_complete_review}
+\input{chapters/ch05_visualization_system_complete_review}
+\input{chapters/ch06_conclusion_project_draft}
+
+\bibliography{ref/refs,ref/refs_ch02_additions,ref/refs_ch03_additions}
+
+\appendix
+\input{chapters/app_a_complete_review}
+\input{chapters/app_b_complete_review}
+\input{chapters/app_c_complete_review}
+
+\backmatter
+\input{chapters/publications_complete_review}
+\input{chapters/acknowledgements_complete_review}
+\end{document}
