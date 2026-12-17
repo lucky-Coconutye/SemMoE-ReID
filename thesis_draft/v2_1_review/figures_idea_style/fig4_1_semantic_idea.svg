@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="690" viewBox="0 0 1040 690">
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="716" viewBox="0 0 1040 716">
   <defs>
     
     <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
@@ -26,7 +26,7 @@
 <clipPath id="c4c-tir"><rect x="706" y="68" width="42" height="78" rx="3"/></clipPath>
   </defs>
 
-  <rect x="0" y="0" width="1040" height="690" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1040" height="716" fill="#FFFFFF"/>
 
   <!-- ==================== PANEL (a): Clean 3-Modality Offline Cache ==================== -->
   <text x="20" y="28" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="700" fill="#111827">(a) 离线分谱文本表征与样本键缓存（式 4-3 至 4-4）</text>
@@ -119,78 +119,88 @@
     <line x1="996.5" y1="170" x2="996.5" y2="188" stroke="#C0504D" stroke-width="1.3" marker-end="url(#arr-tir)"/>
   
 
-  <!-- Offline Cache Bar (aligned flush with 3-column grid x=24..1016) -->
+  <!-- Offline Cache Bar -->
   <rect x="24" y="192" width="992" height="50" rx="7" ry="7" fill="#FFF4DC" stroke="#C48B28" stroke-width="1.35"/>
   <text x="520" y="213" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.5" font-weight="700" fill="#784E0A">离线文本特征缓存（按键查表）　<tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11.2" fill="#111827">ℳ<tspan dy="2" font-size="7.8">cache</tspan><tspan dy="-2"> : (</tspan><tspan font-style="italic">d, k</tspan><tspan dy="2" font-size="7.8" font-style="italic">i</tspan><tspan dy="-2">, </tspan><tspan font-style="italic">m</tspan>) ↦ <tspan font-style="italic">t</tspan><tspan dy="2" font-size="7.8" font-style="italic">i</tspan><tspan dy="-4.5" font-size="7.2">(m)</tspan><tspan dy="2.5"> ∈ ℝ</tspan><tspan dy="-3" font-size="7.4" font-style="italic">D</tspan><tspan dy="1.6" font-size="6.2" font-style="italic">t</tspan></tspan></text>
-  <text x="520" y="233" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#374151">模型输入 <tspan font-family="'Consolas', 'Courier New', monospace" font-weight="700" fill="#111827">text_features</tspan>　·　按样本键匹配三模态（避免行序错配）</text>
+  <text x="520" y="233" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#374151">模型输入 <tspan font-family="'Consolas', 'Courier New', monospace" font-weight="700" fill="#111827">text_features</tspan>（<tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">D</tspan><tspan dy="1.6" font-size="7.2" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">t</tspan><tspan dy="-1.6"> = 512</tspan>）　·　按样本键匹配三模态（避免行序错配）</text>
 
   <!-- Subtle Horizontal Section Divider -->
-  <line x1="20" y1="264" x2="1020" y2="264" stroke="#E5E7EB" stroke-width="1.15"/>
+  <line x1="20" y1="262" x2="1020" y2="262" stroke="#E5E7EB" stroke-width="1.15"/>
 
-  <!-- Single Clean Vertical Bus from Cache to Left CMTF and Right IMSG -->
-  <line x1="520" y1="242" x2="520" y2="516" stroke="#C85A5A" stroke-width="1.5" stroke-dasharray="5,3"/>
-  <circle cx="520" cy="436" r="2.8" fill="#C85A5A"/>
-  <path d="M 520 516 L 472 516" fill="none" stroke="#C85A5A" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-trn)"/>
-  <path d="M 520 436 L 568 436" fill="none" stroke="#C85A5A" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-trn)"/>
-  <text x="495" y="507" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11" font-weight="700" fill="#7F1D1D">𝒯<tspan dy="2" font-size="7.8" font-style="italic">i</tspan></text>
-  <text x="546" y="427" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="10.8" font-style="italic" font-weight="700" fill="#7F1D1D">q<tspan dy="2" font-size="7.6">i</tspan><tspan dy="-5" font-size="7.2" font-style="normal">(m)</tspan></text>
+  <!-- Clean Vertical Bus from Cache to Left CMTF (and IMSG) and Right IMSG -->
+  <line x1="520" y1="242" x2="520" y2="546" stroke="#C85A5A" stroke-width="1.45"/>
+  <circle cx="520" cy="400" r="3" fill="#C85A5A"/>
+  <!-- Right tap into IMSG -->
+  <path d="M 520 400 L 568 400" fill="none" stroke="#C85A5A" stroke-width="1.45" marker-end="url(#arr-trn)"/>
+  <!-- Left tap into Training-side IMSG (v3 alignment) -->
+  <path d="M 520 400 L 472 400" fill="none" stroke="#C85A5A" stroke-width="1.45" marker-end="url(#arr-trn)"/>
+  <!-- Left tap into CMTF -->
+  <path d="M 520 546 L 472 546" fill="none" stroke="#C85A5A" stroke-width="1.45" marker-end="url(#arr-trn)"/>
 
-  <!-- ==================== PANEL (b): Training-Side CMTF ==================== -->
-  <text x="24" y="294" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.5" font-weight="700" fill="#111827">(b) 训练侧设计：聚合后文本融合（CMTF，式 4-5）</text>
+  <text x="495" y="391" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="10.4" font-style="italic" font-weight="700" fill="#7F1D1D">t<tspan dy="1.8" font-size="7.2">i</tspan><tspan dy="-4.5" font-size="6.8" font-style="normal">(R)</tspan></text>
+  <text x="546" y="391" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="10.4" font-style="italic" font-weight="700" fill="#7F1D1D">t<tspan dy="1.8" font-size="7.2">i</tspan><tspan dy="-4.5" font-size="6.8" font-style="normal">(R)</tspan></text>
+  <text x="495" y="537" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11" font-weight="700" fill="#7F1D1D">𝒯<tspan dy="2" font-size="7.8" font-style="italic">i</tspan></text>
 
-  <rect x="36" y="316" width="432" height="44" rx="7" ry="7" fill="#F9FAFB" stroke="#111827" stroke-width="1.2"/>
-  <rect x="52" y="328" width="18" height="18" rx="2.5" fill="#C5E0B4" stroke="#548235" stroke-width="1"/>
-  <rect x="74" y="328" width="18" height="18" rx="2.5" fill="#B4C7E7" stroke="#3B6CB7" stroke-width="1"/>
-  <rect x="96" y="328" width="18" height="18" rx="2.5" fill="#F2C1BD" stroke="#C0504D" stroke-width="1"/>
-  <text x="282" y="342" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#111827">三谱视觉编码（共享 CLIP + 可选 MS-MoE）</text>
-  <line x1="252" y1="360" x2="252" y2="394" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+  <!-- ==================== PANEL (b): Training Path (IMSG + AAM + CMTF) ==================== -->
+  <text x="24" y="290" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="700" fill="#111827">(b) 训练期路径：聚合前 IMSG + 聚合后 CMTF（式 4-5 至 4-8）</text>
 
-  <rect x="36" y="398" width="432" height="50" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.35"/>
-  <text x="252" y="420" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#1F3C73">AAM 跨模态视觉聚合</text>
-  <text x="252" y="438" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.8" fill="#374151">输出联合视觉特征 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic" font-weight="700" fill="#111827">F</tspan><tspan dy="2" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">AAM,i</tspan><tspan dy="-2"> ∈ ℝ</tspan><tspan dy="-2.8" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">3D</tspan></text>
-  <line x1="252" y1="448" x2="252" y2="480" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+  <rect x="36" y="310" width="432" height="42" rx="7" ry="7" fill="#F9FAFB" stroke="#111827" stroke-width="1.2"/>
+  <rect x="52" y="321" width="18" height="18" rx="2.5" fill="#C5E0B4" stroke="#548235" stroke-width="1"/>
+  <rect x="74" y="321" width="18" height="18" rx="2.5" fill="#B4C7E7" stroke="#3B6CB7" stroke-width="1"/>
+  <rect x="96" y="321" width="18" height="18" rx="2.5" fill="#F2C1BD" stroke="#C0504D" stroke-width="1"/>
+  <text x="282" y="335" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#111827">三谱视觉编码（共享 CLIP + 可选 MS-MoE）</text>
+  <line x1="252" y1="352" x2="252" y2="372" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
 
-  <rect x="36" y="484" width="432" height="64" rx="8" ry="8" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.65" stroke-dasharray="6,3"/>
-  <text x="252" y="508" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#7F1D1D">CMTF 聚合后文本融合（候选设计接口）</text>
-  <text x="252" y="532" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11.8" font-weight="700" fill="#111827"><tspan font-style="italic">F</tspan><tspan dy="2.2" font-size="8">train,i</tspan><tspan dy="-2.2"> = Φ</tspan><tspan dy="2.2" font-size="8">CMTF</tspan><tspan dy="-2.2">(</tspan><tspan font-style="italic">F</tspan><tspan dy="2.2" font-size="8">AAM,i</tspan><tspan dy="-2.2">, 𝒯</tspan><tspan dy="2.2" font-size="8" font-style="italic">i</tspan><tspan dy="-2.2"> ; </tspan><tspan font-style="italic">λ</tspan><tspan dy="2.2" font-size="8">text</tspan><tspan dy="-2.2">)</tspan></text>
+  <rect x="36" y="376" width="432" height="46" rx="7" ry="7" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.45"/>
+  <text x="252" y="396" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#7F1D1D">IMSG 聚合前模态语义引导（v3 训练/推理对齐）</text>
+  <text x="252" y="413" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.4" fill="#374151">共享 <tspan font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#111827">SafeModalGuidance</tspan> 通道门控调制三路序列（式 4-7 至 4-8）</text>
+  <line x1="252" y1="422" x2="252" y2="442" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
 
-  <line x1="252" y1="548" x2="252" y2="578" stroke="#C85A5A" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#arr-trn)"/>
+  <rect x="36" y="446" width="432" height="44" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.35"/>
+  <text x="252" y="466" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.4" font-weight="700" fill="#1F3C73">AAM 跨模态视觉聚合</text>
+  <text x="252" y="482" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#374151">输出联合视觉特征 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic" font-weight="700" fill="#111827">F</tspan><tspan dy="2" font-size="7.4" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">AAM,i</tspan><tspan dy="-2"> ∈ ℝ</tspan><tspan dy="-2.5" font-size="7.4" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">3D</tspan><tspan dy="2.5">（1536 维）</tspan></text>
+  <line x1="252" y1="490" x2="252" y2="510" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
 
-  <rect x="36" y="582" width="432" height="40" rx="7" ry="7" fill="#F9D6D5" stroke="#B84A4A" stroke-width="1.25"/>
-  <text x="252" y="606" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#7F1D1D">身份分类与度量学习监督（<tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="7.8" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">ID</tspan><tspan dy="-2"> + </tspan><tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="7.8" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">Tri</tspan><tspan dy="-2">）</tspan></text>
+  <rect x="36" y="514" width="432" height="66" rx="8" ry="8" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.65"/>
+  <text x="252" y="534" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.4" font-weight="700" fill="#7F1D1D">CMTF 聚合后文本融合（三路 <tspan font-family="'Consolas', 'Courier New', monospace" font-size="10.2">text_adapters</tspan>，4.73M）</text>
+  <text x="252" y="554" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11.4" font-weight="700" fill="#111827"><tspan font-style="italic">F</tspan><tspan dy="2" font-size="7.8">train,i</tspan><tspan dy="-2"> = </tspan><tspan font-style="italic">F</tspan><tspan dy="2" font-size="7.8">AAM,i</tspan><tspan dy="-2"> + </tspan><tspan font-style="italic">λ</tspan><tspan dy="2" font-size="7.8">text</tspan><tspan dy="-2"> · (</tspan><tspan font-style="italic">F</tspan><tspan dy="2" font-size="7.8">AAM,i</tspan><tspan dy="-2"> ⊙ </tspan><tspan font-style="italic">σ</tspan>(<tspan font-style="italic">u&#x0304;</tspan><tspan dy="2" font-size="7.8" font-style="italic">i</tspan><tspan dy="-2">))</tspan></text>
+  <text x="252" y="571" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9" fill="#374151">Linear(512→768)→GELU→Dropout→Linear(768→1536)→LN，三路均值调制</text>
 
-  <!-- ==================== PANEL (c): Retrieval-Side IMSG ==================== -->
-  <text x="572" y="294" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.5" font-weight="700" fill="#111827">(c) 检索侧设计：聚合前模态引导（IMSG，式 4-6）</text>
+  <line x1="252" y1="580" x2="252" y2="602" stroke="#C85A5A" stroke-width="1.35" marker-end="url(#arr-trn)"/>
 
-  <rect x="572" y="316" width="432" height="44" rx="7" ry="7" fill="#F9FAFB" stroke="#111827" stroke-width="1.2"/>
-  <rect x="588" y="328" width="18" height="18" rx="2.5" fill="#C5E0B4" stroke="#548235" stroke-width="1"/>
-  <rect x="610" y="328" width="18" height="18" rx="2.5" fill="#B4C7E7" stroke="#3B6CB7" stroke-width="1"/>
-  <rect x="632" y="328" width="18" height="18" rx="2.5" fill="#F2C1BD" stroke="#C0504D" stroke-width="1"/>
-  <text x="818" y="342" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#111827">三谱视觉编码（输出单模态 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">X</tspan><tspan dy="2" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">i</tspan><tspan dy="-5.5" font-size="7.2" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">(m)</tspan><tspan dy="3.5">）</tspan></text>
-  <line x1="788" y1="360" x2="788" y2="398" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+  <rect x="36" y="606" width="432" height="38" rx="7" ry="7" fill="#F9D6D5" stroke="#B84A4A" stroke-width="1.25"/>
+  <text x="252" y="629" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#7F1D1D">身份分类与度量学习监督（<tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">ID</tspan><tspan dy="-2"> + </tspan><tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">Tri</tspan><tspan dy="-2">，仅训练期）</tspan></text>
 
-  <rect x="572" y="402" width="432" height="64" rx="8" ry="8" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.65" stroke-dasharray="6,3"/>
-  <text x="788" y="426" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#7F1D1D">IMSG 聚合前模态引导（候选设计接口）</text>
-  <text x="788" y="450" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11.8" font-weight="700" fill="#111827"><tspan font-style="italic">X&#x0303;</tspan><tspan dy="2.2" font-size="8">sem,i</tspan><tspan dy="-5.8" font-size="7.4">(m)</tspan><tspan dy="3.6"> = Ψ</tspan><tspan dy="2.2" font-size="8">IMSG</tspan><tspan dy="-2.2">(</tspan><tspan font-style="italic">X</tspan><tspan dy="2.2" font-size="8" font-style="italic">i</tspan><tspan dy="-5.8" font-size="7.4">(m)</tspan><tspan dy="3.6">, </tspan><tspan font-style="italic">q</tspan><tspan dy="2.2" font-size="8" font-style="italic">i</tspan><tspan dy="-5.8" font-size="7.4">(m)</tspan><tspan dy="3.6"> ; </tspan><tspan font-style="italic">α</tspan><tspan dy="2.2" font-size="8">sem</tspan><tspan dy="-2.2">)</tspan></text>
+  <!-- ==================== PANEL (c): Retrieval Path (IMSG + AAM) ==================== -->
+  <text x="572" y="290" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="700" fill="#111827">(c) 检索期路径：聚合前模态语义引导（IMSG，式 4-7 至 4-8）</text>
 
-  <line x1="788" y1="466" x2="788" y2="494" stroke="#C85A5A" stroke-width="1.35" stroke-dasharray="4,2.5" marker-end="url(#arr-trn)"/>
+  <rect x="572" y="310" width="432" height="42" rx="7" ry="7" fill="#F9FAFB" stroke="#111827" stroke-width="1.2"/>
+  <rect x="588" y="321" width="18" height="18" rx="2.5" fill="#C5E0B4" stroke="#548235" stroke-width="1"/>
+  <rect x="610" y="321" width="18" height="18" rx="2.5" fill="#B4C7E7" stroke="#3B6CB7" stroke-width="1"/>
+  <rect x="632" y="321" width="18" height="18" rx="2.5" fill="#F2C1BD" stroke="#C0504D" stroke-width="1"/>
+  <text x="818" y="335" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#111827">三谱视觉编码（输出单模态 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">X</tspan><tspan dy="2" font-size="7.4" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">i</tspan><tspan dy="-5" font-size="7" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">(m)</tspan><tspan dy="3">）</tspan></text>
+  <line x1="788" y1="352" x2="788" y2="372" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
 
-  <rect x="572" y="498" width="432" height="50" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.35"/>
-  <text x="788" y="520" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#1F3C73">AAM 跨模态视觉聚合</text>
-  <text x="788" y="538" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.8" fill="#374151">对语义校正后的三谱特征执行局部扫描与读出</text>
+  <rect x="572" y="376" width="432" height="96" rx="8" ry="8" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.65"/>
+  <text x="788" y="397" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.4" font-weight="700" fill="#7F1D1D">IMSG 聚合前模态引导（<tspan font-family="'Consolas', 'Courier New', monospace" font-size="10.2">SafeModalGuidance</tspan>，1.05M）</text>
+  <text x="788" y="418" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="10.6" fill="#111827"><tspan font-style="italic">g</tspan><tspan dy="1.8" font-size="7.2" font-style="italic">i</tspan><tspan dy="-4.8" font-size="6.8">(m)</tspan><tspan dy="3"> = </tspan><tspan font-style="italic">σ</tspan>(MLP<tspan dy="1.8" font-size="7.2">gate</tspan><tspan dy="-1.8">[LN(</tspan><tspan font-style="italic">c</tspan><tspan dy="1.8" font-size="7.2" font-style="italic">i</tspan><tspan dy="-4.8" font-size="6.8">(m)</tspan><tspan dy="3">) ‖ </tspan><tspan font-style="italic">W</tspan><tspan dy="1.8" font-size="7.2" font-style="italic">a</tspan><tspan dy="-1.8">LN(</tspan><tspan font-style="italic">t</tspan><tspan dy="1.8" font-size="7.2" font-style="italic">i</tspan><tspan dy="-4.8" font-size="6.8">(R)</tspan><tspan dy="3">)]) ∈ (0, 1)</tspan><tspan dy="-3" font-size="7.2" font-style="italic">D</tspan></text>
+  <text x="788" y="440" text-anchor="middle" font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-size="11.2" font-weight="700" fill="#111827"><tspan font-style="italic">X&#x0303;</tspan><tspan dy="2" font-size="7.6">sem,i</tspan><tspan dy="-5.2" font-size="7">(m)</tspan><tspan dy="3.2"> = Clamp</tspan><tspan dy="2" font-size="7.2">[−10,10]</tspan><tspan dy="-2">(</tspan><tspan font-style="italic">X</tspan><tspan dy="2" font-size="7.6" font-style="italic">i</tspan><tspan dy="-5.2" font-size="7">(m)</tspan><tspan dy="3.2"> + </tspan><tspan font-style="italic">α</tspan><tspan dy="2" font-size="7.6">sem</tspan><tspan dy="-2"> · (</tspan><tspan font-style="italic">X</tspan><tspan dy="2" font-size="7.6" font-style="italic">i</tspan><tspan dy="-5.2" font-size="7">(m)</tspan><tspan dy="3.2"> ⊙ </tspan><tspan font-style="italic">g</tspan><tspan dy="2" font-size="7.6" font-style="italic">i</tspan><tspan dy="-5.2" font-size="7">(m)</tspan><tspan dy="3.2">))</tspan></text>
+  <text x="788" y="461" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9" fill="#374151">通道门控广播至全部 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">N</tspan>+1 个标记 · 可学习缩放 <tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">α</tspan><tspan dy="1.5" font-size="6.8" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">sem</tspan><tspan dy="-1.5">（初值 0.1）</tspan></text>
 
-  <line x1="788" y1="548" x2="788" y2="578" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
+  <line x1="788" y1="472" x2="788" y2="510" stroke="#C85A5A" stroke-width="1.35" marker-end="url(#arr-trn)"/>
 
-  <rect x="572" y="582" width="432" height="40" rx="7" ry="7" fill="#E2F0D9" stroke="#548235" stroke-width="1.25"/>
-  <text x="788" y="606" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2" font-weight="700" fill="#274E13"><tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="8" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">2</tspan><tspan dy="-2"> 归一化检索向量 → 平方欧氏距离排序（式 2-1）</tspan></text>
+  <rect x="572" y="514" width="432" height="66" rx="7" ry="7" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.35"/>
+  <text x="788" y="542" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700" fill="#1F3C73">AAM 跨模态视觉聚合</text>
+  <text x="788" y="563" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.6" fill="#374151">对语义校正后的三谱序列执行局部 Mamba 扫描与全局读出（不启用 CMTF）</text>
 
-  <!-- Minimalist 1-Line Verification Legend Footer (ZERO emojis!) -->
-  <line x1="20" y1="646" x2="1020" y2="646" stroke="#E5E7EB" stroke-width="1"/>
-  <rect x="24" y="658" width="18" height="12" rx="2.5" fill="#DAE3F3" stroke="#3B6CB7" stroke-width="1.25"/>
-  <text x="50" y="668" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10" fill="#111827"><tspan font-weight="700">实线模块/箭线</tspan>：已核实的公开标注缓存与视觉主干</text>
+  <line x1="788" y1="580" x2="788" y2="602" stroke="#111827" stroke-width="1.35" marker-end="url(#arr-blk)"/>
 
-  <rect x="344" y="658" width="18" height="12" rx="2.5" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.35" stroke-dasharray="4,2"/>
-  <text x="370" y="668" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="10" fill="#111827"><tspan font-weight="700" fill="#7F1D1D">虚线模块/箭线</tspan>：阶段设计接口（历史前向与检查点绑定待核证）</text>
+  <rect x="572" y="606" width="432" height="38" rx="7" ry="7" fill="#E2F0D9" stroke="#548235" stroke-width="1.25"/>
+  <text x="788" y="629" text-anchor="middle" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="700" fill="#274E13"><tspan font-family="'Times New Roman', 'Cambria Math', Georgia, serif" font-style="italic">L</tspan><tspan dy="2" font-size="7.6" font-family="'Times New Roman', 'Cambria Math', Georgia, serif">2</tspan><tspan dy="-2"> 归一化检索向量 → 平方欧氏距离排序（式 2-1）</tspan></text>
 
-  <text x="1016" y="668" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.6" fill="#6B7280">MS-MoE 按运行配置启闭</text>
+  <!-- Minimalist 1-Line Verification Legend Footer -->
+  <line x1="20" y1="666" x2="1020" y2="666" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="24" y="679" width="18" height="12" rx="2.5" fill="#FDECEC" stroke="#C85A5A" stroke-width="1.35"/>
+  <text x="50" y="689" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.8" fill="#111827"><tspan font-weight="700" fill="#7F1D1D">可训练语义模块</tspan>：CMTF（4.73M，18 张量）+ IMSG（1.05M，13 张量）= 5.79M（31 个可训练张量，经远端源码核实）</text>
+  <text x="1016" y="689" text-anchor="end" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="9.5" fill="#6B7280">MS-MoE 按运行配置启闭</text>
 </svg>

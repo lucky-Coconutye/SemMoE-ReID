@@ -13,7 +13,7 @@
 
 可见光与红外互检通常以一种成像模态查询另一种模态，典型方法利用跨光谱不敏感特征缓解表征差异\cite{wu2022crossmodal}。任意模态组合检索进一步允许查询和图库拥有不同的模态子集，例如 MDReID 以共享特征和模态特有特征处理输入模态组合的变化\cite{feng2025mdreid}。本文采用配对多光谱图像检索设定，在配对观测内部利用多路视觉输入。第~\ref{ch:4}~章讨论由图像生成的文本描述如何辅助表征构建，查询仍由图像观测给定。
 
-表~\ref{tab:2-1}列出了三个数据集的对象、划分规模和训练期间验证采用的过滤条件。RGBNT201 用于第~\ref{ch:3}~章的视觉增强实验和第~\ref{ch:5}~章的系统验证。第~\ref{ch:4}~章在 RGBNT201 和两个车辆数据集上讨论语义配置。其中，MSVR310 的采集记录涉及不同场景和时间，验证时使用场景编号处理同身份候选。
+表~\ref{tab:2-1}列出了三个数据集的对象、划分规模和训练期间在测试划分上监测验证采用的过滤条件。RGBNT201 用于第~\ref{ch:3}~章的视觉增强实验和第~\ref{ch:5}~章的系统验证。第~\ref{ch:4}~章在 RGBNT201 和两个车辆数据集上讨论语义配置。其中，MSVR310 的采集记录涉及不同场景和时间，验证时使用场景编号处理同身份候选。
 
 \begin{table}[htbp]
 \centering
@@ -46,18 +46,18 @@ d(q,g)=\lVert f_q-f_g\rVert_2^2
       =2-2\langle f_q,f_g\rangle,\qquad
 \lVert f_q\rVert_2=\lVert f_g\rVert_2=1.
 \end{equation}
-因此，使用归一化向量时，按平方欧氏距离升序与按余弦相似度降序给出等价的排序依据。
+因此，由式~\eqref{eq:2-1}~可知，使用归一化向量时，按平方欧氏距离升序与按余弦相似度降序给出等价的排序依据。
 
 按距离获得初始次序后，评估器删除与查询满足表~\ref{tab:2-1}排除条件的候选。写成集合形式，RGBNT201 和 RGBNT100 采用
 $\mathcal G_{\mathrm{valid}}(q)=\{g\in\mathcal G:\neg(y_q=y_g\land c_q=c_g)\}$，
 MSVR310 则用场景编号 $s$ 代替摄像头编号 $c$。因此，评估中的命中位置由有效图库的排序确定。已有 MSVR310 案例图由按摄像头过滤的脚本生成，其前若干名候选对应图件生成时的排序条件。第~\ref{ch:4}~章分别标明定量验证和案例图对应的条件。
 
-设过滤后共有 $M_q$ 个候选，第 $r$ 位为 $g_{q,r}$。以 $a_{q,r}=\mathbb I(y_{g_{q,r}}=y_q)$ 表示命中，以 $R_q=\sum_{r=1}^{M_q}a_{q,r}$ 表示有效正样本数。仅在 $R_q>0$ 时计算该查询的平均精度（Average Precision，AP）。AP 对每个命中位次的累计精度取均值：
+设过滤后共有 $M_q$ 个候选，第 $r$ 位为 $g_{q,r}$。以 $a_{q,r}=\mathbb I(y_{g_{q,r}}=y_q)$ 表示命中，以 $R_q=\sum_{r=1}^{M_q}a_{q,r}$ 表示有效正样本数。仅在 $R_q>0$ 时按式~\eqref{eq:2-2}~计算该查询的平均精度（Average Precision，AP）。AP 对每个命中位次的累计精度取均值：
 \begin{equation}\label{eq:2-2}
 \mathrm{AP}(q)=\frac{1}{R_q}
  \sum_{r=1}^{M_q}a_{q,r}\,\frac{\sum_{j=1}^{r}a_{q,j}}{r}.
 \end{equation}
-对有效查询集合 $\mathcal Q^+=\{q\in\mathcal Q:R_q>0\}$，均值平均精度（mAP）和累积匹配特性（CMC）在第 $k$ 位的命中率分别为\cite{ye2022survey}
+对有效查询集合 $\mathcal Q^+=\{q\in\mathcal Q:R_q>0\}$，均值平均精度（mAP）和累积匹配特性（CMC）在第 $k$ 位的命中率分别由式~\eqref{eq:2-3}~给出\cite{ye2022survey}：
 \begin{equation}\label{eq:2-3}
 \begin{aligned}
 \mathrm{mAP}&=\frac{1}{|\mathcal Q^+|}\sum_{q\in\mathcal Q^+}\mathrm{AP}(q),\\
@@ -89,7 +89,7 @@ MambaPro 冻结预训练视觉编码器的主体权重，并通过额外参数�
 
 \subsection{局部序列聚合与全局标记}\label{sec:2-mambapro-readout}
 
-聚合模块 AAM 的输入是各模态的编码序列。进入聚合模块后，先将序列拆分为全局 CLS 标记 $c^{(m)}$ 和局部图块序列 $\mathbf x^{(m)}$：
+聚合模块 AAM 的输入是各模态的编码序列。进入聚合模块后，先按式~\eqref{eq:2-4}~将序列拆分为全局 CLS 标记 $c^{(m)}$ 和局部图块序列 $\mathbf x^{(m)}$：
 \begin{equation}\label{eq:2-4}
 c^{(m)}=X^{(m)}_{0}\in\mathbb R^D,\qquad
 \mathbf x^{(m)}=X^{(m)}_{1:N}\in\mathbb R^{N\times D},\quad m\in\{R,N,T\}.

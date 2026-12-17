@@ -69,17 +69,17 @@ f_{\mathrm{moe}}^{(m)}=\Phi\!\left(\sum_{k=1}^K w^{(m)}_k h^{(m)}_k\right).
 
 三尺度动态配置中，参与前向的分组卷积、尺度专家、门控及融合投影分别包含 7\,341\,568、3\,150\,336、1\,184\,259 和 263\,680 个参数，合计 11\,939\,843 个，三模态共享一套参数。这一统计按实际调用的新增算子计算。尺度改变时，一维卷积的参数量随核宽改变。比较不同尺度组合的结果时，需同时考虑参数预算变化。
 
-训练时向身份检索目标加入门控正则。以 $W\in\mathbb R^{B\times K}$ 表示一个批次的门控权重，$\bar w_k$ 表示第 $k$ 列的均值。平衡项约束专家平均权重相对均匀目标 $1/K$ 的偏离，容忍阈值为 $\delta=0.3$。
+训练时向身份检索目标加入门控正则。以 $W\in\mathbb R^{B\times K}$ 表示一个批次的门控权重，$\bar w_k$ 表示第 $k$ 列的均值。式~\eqref{eq:3-6}~的平衡项约束专家平均权重相对均匀目标 $1/K$ 的偏离，容忍阈值为 $\delta=0.3$。
 \begin{equation}\label{eq:3-6}
 \mathcal L_{\mathrm{bal}}=\frac1K\sum_{k=1}^{K}
   \left[\max\!\left(0,\frac{|\bar w_k-1/K|}{1/K}-\delta\right)\right]^2 .
 \end{equation}
-集中度项采用归一化基尼不纯度，值越小意味着单样本权重越集中。
+式~\eqref{eq:3-7}~的集中度项采用归一化基尼不纯度，值越小意味着单样本权重越集中。
 \begin{equation}\label{eq:3-7}
 \mathcal L_{\mathrm{spa}}=\frac1B\sum_{b=1}^B
 \frac{1-\sum_{k=1}^K W_{b,k}^2}{1-1/K}.
 \end{equation}
-对 $W$ 逐行进行 $L_2$ 归一化得到 $\widetilde W$，多样性项取 $C=\widetilde W^\top\widetilde W$ 的非对角元素均值。
+对 $W$ 逐行进行 $L_2$ 归一化得到 $\widetilde W$，式~\eqref{eq:3-8}~的多样性项取 $C=\widetilde W^\top\widetilde W$ 的非对角元素均值。
 \begin{equation}\label{eq:3-8}
 \mathcal L_{\mathrm{div}}=\frac{1}{K(K-1)}\sum_{i\ne j} C_{ij}.
 \end{equation}
@@ -87,7 +87,7 @@ f_{\mathrm{moe}}^{(m)}=\Phi\!\left(\sum_{k=1}^K w^{(m)}_k h^{(m)}_k\right).
 
 \subsection{CLS 残差更新与局部聚合}\label{sec:3-2-3}
 
-对每路模态，将融合向量加至 CLS 标记，再与原图块序列重组。
+对每路模态，按式~\eqref{eq:3-9}~将融合向量加至 CLS 标记，再与原图块序列重组。
 \begin{equation}\label{eq:3-9}
 \widetilde c^{(m)}=c^{(m)}+f_{\mathrm{moe}}^{(m)},
 \qquad
@@ -107,7 +107,7 @@ F_{\mathrm{fuse}}=f_{\mathrm{out}}^{(R)}
  \mathbin{\|} f_{\mathrm{out}}^{(N)}\mathbin{\|} f_{\mathrm{out}}^{(T)} .
 \end{equation}
 
-在本章的双分支训练配置中，三个增强 CLS 的直接拼接 $F_{\mathrm{ori}}$ 与 AAM 输出 $F_{\mathrm{fuse}}$ 并行接受监督。两条分支分别利用 BNNeck 后的分类得分计算身份损失，以分支特征计算三元组损失\cite{luo2019bag,hermans2017triplet}。
+在本章的双分支训练配置中，三个增强 CLS 的直接拼接 $F_{\mathrm{ori}}$ 与 AAM 输出 $F_{\mathrm{fuse}}$ 并行接受监督。两条分支分别利用 BNNeck 后的分类得分计算身份损失，以分支特征计算三元组损失\cite{luo2019bag,hermans2017triplet}，整体训练目标如式~\eqref{eq:3-12}~所示。
 \begin{equation}\label{eq:3-12}
 \mathcal L=\sum_{b\in\{\mathrm{ori},\,\mathrm{fuse}\}}
  \left(0.25\mathcal L_{\mathrm{ID}}^{(b)}+\mathcal L_{\mathrm{Tri}}^{(b)}\right)
@@ -136,7 +136,7 @@ F_{\mathrm{fuse}}=f_{\mathrm{out}}^{(R)}
 
 \subsection{组内同位置均值及其等价表示}\label{sec:3-3-1}
 
-固定视觉编码器输出，省略模态上标。对于 $N\ge s$，将式~\eqref{eq:3-1} 代入式~\eqref{eq:3-2}，交换有限求和得到
+固定视觉编码器输出，省略模态上标。对于 $N\ge s$，将式~\eqref{eq:3-1} 代入式~\eqref{eq:3-2}，交换有限求和可得式~\eqref{eq:3-13}：
 \begin{equation}\label{eq:3-13}
 z_s=\frac1{Q_s}\sum_{q=0}^{Q_s-1}\left(b_s+\sum_{r=0}^{s-1}W_{s,r}x_{qs+r}\right)
    = b_s+\sum_{r=0}^{s-1} W_{s,r}\frac1{Q_s}\sum_{q=0}^{Q_s-1}x_{qs+r}.
@@ -153,7 +153,7 @@ z_s=b_s+\sum_{r=0}^{s-1}W_{s,r}\mu_{s,r}.
 
 \subsection{置换不变性、尺度嵌套与适用条件}\label{sec:3-3-2}
 
-对尺度 $s$ 的每个偏移 $r$，在完整组之间独立交换该偏移的向量。若 $\pi_r$ 是完整组索引的任意置换，令 $x'_{qs+r}=x_{\pi_r(q)s+r}$，则式~\eqref{eq:3-14} 中求和项保持不变，因此
+对尺度 $s$ 的每个偏移 $r$，在完整组之间独立交换该偏移的向量。若 $\pi_r$ 是完整组索引的任意置换，令 $x'_{qs+r}=x_{\pi_r(q)s+r}$，则式~\eqref{eq:3-14} 中求和项保持不变，满足式~\eqref{eq:3-16}~所示置换不变性：
 \begin{equation}\label{eq:3-16}
 z_s(\mathbf{x}')=z_s(\mathbf{x}).
 \end{equation}
@@ -176,7 +176,7 @@ z_s(\mathbf{x}')=z_s(\mathbf{x}).
 
 \subsection{RGBNT201 评估协议及运行配置}\label{sec:3-4-1}
 
-本章使用 RGBNT201 的 171 个训练身份与 30 个测试身份\cite{zheng2021pfnet}。评估对归一化后的 AAM 特征排序，排除与查询同身份且同摄像头的候选，使用第~\ref{sec:2-1}~节定义的 mAP 与 Rank-1。下文的本地记录均来自训练期间的检索验证。峰值轮指验证 mAP 最高的轮次，Rank-1 取自同轮。第 60 轮用于比较共同训练终点的记录。
+本章使用 RGBNT201 的 171 个训练身份与 30 个测试身份\cite{zheng2021pfnet}。评估对归一化后的 AAM 特征排序，排除与查询同身份且同摄像头的候选，使用第~\ref{sec:2-1}~节定义的 mAP 与 Rank-1。下文的本地记录均来自训练期间在该 30 个测试身份划分上的检索监测（即表~\ref{tab:2-1}~注所述测试分区）。峰值轮指监测 mAP 最高的轮次，Rank-1 取自同轮；第 60 轮用于比较共同训练终点的记录。
 
 本地基线采用种子 1111、批大小 64、每个身份采样 4 组、Adam 初始学习率 $3.5\times10^{-4}$、10 轮预热和每轮验证。代表性三尺度动态配置采用种子 42、批大小 32、每个身份采样 8 组、Adam 初始学习率 $5\times10^{-4}$、20 轮预热及每五轮验证。两组训练均持续 60 轮，预热后采用余弦调度，权重衰减分别为 $10^{-4}$ 和 $5\times10^{-4}$。记录中的双向扫描配置分别为 \texttt{1.0} 和 \texttt{false}。主配置关闭 Top-$k$ 权重掩蔽，门控学习率因子为 0.01。公开 MambaPro 结果直接取自原论文的 RGBNT201 表\cite{wang2025mambapro}。
 
